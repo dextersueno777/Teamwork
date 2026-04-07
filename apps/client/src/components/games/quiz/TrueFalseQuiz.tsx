@@ -6,46 +6,40 @@ interface TrueFalseQuizProps {
 }
 
 const questionsByGrade: Record<number, { question: string; answer: boolean }[]> = {
+  1: [
+    { question: 'The sky is blue in daytime.', answer: true },
+    { question: 'A cat barks.', answer: false },
+    { question: '2 + 1 = 3.', answer: true },
+    { question: 'A week has 10 days.', answer: false },
+  ],
+  2: [
+    { question: 'The Sun is a star.', answer: true },
+    { question: 'Plants need water to grow.', answer: true },
+    { question: 'A square has 3 sides.', answer: false },
+    { question: 'Birds can swim like fish always.', answer: false },
+  ],
+  3: [
+    { question: 'Earth has one moon.', answer: true },
+    { question: 'Multiplication is repeated addition.', answer: true },
+    { question: 'All insects have 8 legs.', answer: false },
+    { question: 'Water freezes at 0°C.', answer: true },
+  ],
+  4: [
+    { question: 'Evaporation changes liquid water into vapor.', answer: true },
+    { question: 'The largest planet in our solar system is Earth.', answer: false },
+    { question: 'A paragraph usually has related sentences.', answer: true },
+    { question: '12 x 4 = 60.', answer: false },
+  ],
   5: [
-    { question: 'The sun rises in the east.', answer: true },
-    { question: 'Fish can fly.', answer: false },
-    { question: 'A triangle has three sides.', answer: true },
-    { question: 'Dogs can speak English.', answer: false },
-  ],
-  6: [
-    { question: 'Water boils at 100°C.', answer: true },
-    { question: 'The capital of India is Mumbai.', answer: false },
-    { question: 'Plants make food by photosynthesis.', answer: true },
-    { question: 'The moon is a planet.', answer: false },
-  ],
-  7: [
-    { question: 'Sound travels faster than light.', answer: false },
-    { question: 'The human body has 206 bones.', answer: true },
-    { question: 'Venus is the closest planet to the Sun.', answer: false },
-    { question: 'Bats are mammals.', answer: true },
-  ],
-  8: [
-    { question: 'The Great Wall of China is visible from space.', answer: false },
-    { question: 'Copper is a good conductor of electricity.', answer: true },
-    { question: 'The Pacific Ocean is the largest ocean.', answer: true },
-    { question: 'Photosynthesis occurs in animal cells.', answer: false },
-  ],
-  9: [
-    { question: 'Newton discovered gravity.', answer: true },
-    { question: 'The chemical symbol for gold is Au.', answer: true },
-    { question: 'The heart pumps blood.', answer: true },
-    { question: 'Electrons are larger than atoms.', answer: false },
-  ],
-  10: [
-    { question: 'DNA stands for Deoxyribonucleic Acid.', answer: true },
-    { question: 'The speed of light is about 300,000 km/s.', answer: true },
-    { question: 'Water is an element.', answer: false },
-    { question: 'The mitochondria is the powerhouse of the cell.', answer: true },
+    { question: 'Photosynthesis happens mostly in leaves.', answer: true },
+    { question: 'Fractions can represent parts of a whole.', answer: true },
+    { question: 'Nouns are action words.', answer: false },
+    { question: 'Renewable energy includes solar power.', answer: true },
   ],
 };
 
 const TrueFalseQuiz: React.FC<TrueFalseQuizProps> = ({ grade }) => {
-  const questions = questionsByGrade[grade] || questionsByGrade[5];
+  const questions = questionsByGrade[grade] || questionsByGrade[1];
   const [current, setCurrent] = useState(0);
   const [score, setScore] = useState(0);
   const [selected, setSelected] = useState<boolean | null>(null);

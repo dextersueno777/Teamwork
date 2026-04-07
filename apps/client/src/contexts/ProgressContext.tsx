@@ -3,6 +3,19 @@ import { useAuth, UserProfile } from './AuthContext';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { emitLeaderboardUpdate } from '../services/socketService';
+import { gameCatalog } from '../config/gameCatalog';
+import { updateUserProgress, unlockNextGrade } from '../services/apiService';
+
+interface InsightBucket {
+  xp: number;
+  gamesPlayed: number;
+  gamesCompleted: number;
+}
+
+interface WeeklyInsights {
+  bySubject: Record<string, InsightBucket>;
+  byCognitiveSkill: Record<string, InsightBucket>;
+}
 
 // Weekly progress tracking types
 interface DailyProgress {
@@ -21,6 +34,7 @@ interface WeeklyProgress {
   totalGamesCompleted: number;
   currentStreak: number;
   longestStreak: number;
+  insights: WeeklyInsights;
 }
 
 interface ProgressContextType {
@@ -30,6 +44,7 @@ interface ProgressContextType {
     xpEarned?: number;
     gamePlayed?: boolean;
     gameCompleted?: boolean;
+    scorePercent?: number;
   }) => Promise<void>;
   getWeeklyXp: () => number[];
   getWeeklyGames: () => number[];
@@ -37,6 +52,8 @@ interface ProgressContextType {
   getTodayXp: () => number;
   getWeeklyTotalXp: () => number;
   getAverageXpPerDay: () => number;
+  getTopSubject: () => string;
+  getTopCognitiveSkill: () => string;
 }
 
 const ProgressContext = createContext<ProgressContextType | undefined>(undefined);
@@ -102,8 +119,69 @@ export const ProgressProvider: React.FC<ProgressProviderProps> = ({ children, us
       totalGamesPlayed: 0,
       totalGamesCompleted: 0,
       currentStreak: 0,
-      longestStreak: 0
+      longestStreak: 0,
+      insights: {
+        bySubject: {},
+        byCognitiveSkill: {}
+      }
     };
+  };
+
+  const ensureInsights = (progress: WeeklyProgress): WeeklyProgress => {
+    if (progress.insights && progress.insights.bySubject && progress.insights.byCognitiveSkill) {
+      return progress;
+    }
+
+    return {
+      ...progress,
+      insights: {
+        bySubject: {},
+        byCognitiveSkill: {}
+      }
+    };
+  };
+
+  const updateBucket = (
+    buckets: Record<string, InsightBucket>,
+    key: string,
+    xpEarned: number,
+    gamePlayed: number,
+    gameCompleted: number
+  ) => {
+    const existing = buckets[key] || { xp: 0, gamesPlayed: 0, gamesCompleted: 0 };
+    buckets[key] = {
+      xp: existing.xp + xpEarned,
+      gamesPlayed: existing.gamesPlayed + gamePlayed,
+      gamesCompleted: existing.gamesCompleted + gameCompleted
+    };
+  };
+
+  const resolveActivityContext = (activityType?: string): { subject: string; cognitiveSkill: string } => {
+    const fromType = activityType
+      ? gameCatalog.find((entry) => entry.title === activityType)
+      : null;
+
+    if (fromType) {
+      return {
+        subject: fromType.subject,
+        cognitiveSkill: fromType.cognitiveSkill
+      };
+    }
+
+    const localContext = localStorage.getItem('gamelearn_active_game_context');
+    if (localContext) {
+      try {
+        const parsed = JSON.parse(localContext) as { subject?: string; cognitiveSkill?: string };
+        return {
+          subject: parsed.subject || 'General',
+          cognitiveSkill: parsed.cognitiveSkill || 'General'
+        };
+      } catch {
+        return { subject: 'General', cognitiveSkill: 'General' };
+      }
+    }
+
+    return { subject: 'General', cognitiveSkill: 'General' };
   };
 
   // Local storage helpers for guest users
@@ -152,7 +230,7 @@ export const ProgressProvider: React.FC<ProgressProviderProps> = ({ children, us
           progress = createEmptyWeeklyProgress();
         }
 
-        setWeeklyProgress(progress);
+        setWeeklyProgress(ensureInsights(progress));
       } catch (error) {
         console.error('Error loading progress data:', error);
         // Create empty progress as fallback
@@ -168,16 +246,19 @@ export const ProgressProvider: React.FC<ProgressProviderProps> = ({ children, us
   // Record user activity (XP earned, games played, etc.)
   const recordActivity = async (activity: {
     activityType?: string; // Type of activity (quiz, puzzle, etc.)
+    gameId?: number;
     xpEarned?: number;
     gamePlayed?: boolean;
     completed?: boolean;
+    gameCompleted?: boolean;
     perfectScore?: boolean;
+    scorePercent?: number;
   }) => {
     if (!currentUser || !weeklyProgress) return;
 
     try {
       const today = getTodayISODate();
-      const updatedProgress = { ...weeklyProgress };
+      const updatedProgress = ensureInsights({ ...weeklyProgress });
       const todayProgress = updatedProgress.days[today] || {
         date: today,
         xp: 0,
@@ -187,9 +268,48 @@ export const ProgressProvider: React.FC<ProgressProviderProps> = ({ children, us
       };
 
       // Update today's progress
-      const xpEarned = activity.xpEarned || 0;
+      const rawXpEarned = activity.xpEarned || 0;
+      const activeGameContext = localStorage.getItem('gamelearn_active_game_context');
+      const activeGameMode = (localStorage.getItem('gamelearn_active_game_mode') as 'normal' | 'challenge' | null) || 'normal';
+      let contextGameId: number | undefined;
+      if (activeGameContext) {
+        try {
+          const parsed = JSON.parse(activeGameContext) as { gameId?: number };
+          contextGameId = parsed.gameId;
+        } catch {
+          contextGameId = undefined;
+        }
+      }
+      const resolvedGameId =
+        typeof activity.gameId === 'number'
+          ? activity.gameId
+          : contextGameId;
+
+      const xpEarned = activeGameMode === 'challenge'
+        ? Math.round(rawXpEarned * 0.5)
+        : rawXpEarned;
+
       const gamePlayed = activity.gamePlayed || activity.activityType ? 1 : 0;
-      const gameCompleted = activity.completed ? 1 : 0;
+      const didComplete = Boolean(activity.completed || activity.gameCompleted);
+      const gameCompleted = didComplete ? 1 : 0;
+
+      // Server-side fairness enforcement for non-guest users.
+      if (currentUser.role !== 'guest' && typeof resolvedGameId === 'number') {
+        const backendProgress = await updateUserProgress(
+          currentUser.uid,
+          resolvedGameId,
+          rawXpEarned,
+          {
+            completed: didComplete,
+            gameId: resolvedGameId
+          },
+          activeGameMode
+        );
+
+        if (!backendProgress.success) {
+          throw new Error(backendProgress.error || 'Progress update denied by server');
+        }
+      }
 
       todayProgress.xp += xpEarned;
       todayProgress.gamesPlayed += gamePlayed;
@@ -201,6 +321,10 @@ export const ProgressProvider: React.FC<ProgressProviderProps> = ({ children, us
       updatedProgress.totalGamesPlayed += gamePlayed;
       updatedProgress.totalGamesCompleted += gameCompleted;
       updatedProgress.days[today] = todayProgress;
+
+      const context = resolveActivityContext(activity.activityType);
+      updateBucket(updatedProgress.insights.bySubject, context.subject, xpEarned, gamePlayed, gameCompleted);
+      updateBucket(updatedProgress.insights.byCognitiveSkill, context.cognitiveSkill, xpEarned, gamePlayed, gameCompleted);
 
       // Update streak
       let streak = 0;
@@ -248,6 +372,26 @@ export const ProgressProvider: React.FC<ProgressProviderProps> = ({ children, us
           xp: newXp,
           level: newLevel
         });
+      }
+
+      // Optional challenge unlock flow for strong performance.
+      const scorePercent = typeof activity.scorePercent === 'number'
+        ? activity.scorePercent
+        : (rawXpEarned >= 20 ? 80 : 0);
+
+      if (didComplete && scorePercent >= 80 && currentUser.role !== 'guest') {
+        const currentGrade = currentUser.grade || currentUser.standard;
+        const nextGrade = currentGrade && currentGrade < 5 ? currentGrade + 1 : null;
+
+        if (nextGrade && !(currentUser.unlockedGrades || []).includes(nextGrade)) {
+          const shouldUnlock = window.confirm(`You did great! Unlock Grade ${nextGrade} as Challenge Mode?`);
+          if (shouldUnlock) {
+            const unlockResponse = await unlockNextGrade(currentUser.uid, scorePercent);
+            if (unlockResponse.success && unlockResponse.unlockedGrades) {
+              await updateUserProfile({ unlockedGrades: unlockResponse.unlockedGrades });
+            }
+          }
+        }
       }
 
       // Save progress data
@@ -352,6 +496,24 @@ export const ProgressProvider: React.FC<ProgressProviderProps> = ({ children, us
     return Math.round(sum / 7);
   };
 
+  const getTopFromBuckets = (buckets: Record<string, InsightBucket>): string => {
+    const entries = Object.entries(buckets);
+    if (entries.length === 0) return 'No data yet';
+
+    const top = entries.sort((a, b) => b[1].xp - a[1].xp)[0];
+    return top[0];
+  };
+
+  const getTopSubject = (): string => {
+    if (!weeklyProgress) return 'No data yet';
+    return getTopFromBuckets(weeklyProgress.insights.bySubject || {});
+  };
+
+  const getTopCognitiveSkill = (): string => {
+    if (!weeklyProgress) return 'No data yet';
+    return getTopFromBuckets(weeklyProgress.insights.byCognitiveSkill || {});
+  };
+
   const value: ProgressContextType = {
     weeklyProgress,
     isLoading,
@@ -361,7 +523,9 @@ export const ProgressProvider: React.FC<ProgressProviderProps> = ({ children, us
     getDayLabels,
     getTodayXp,
     getWeeklyTotalXp,
-    getAverageXpPerDay
+    getAverageXpPerDay,
+    getTopSubject,
+    getTopCognitiveSkill
   };
 
   return (

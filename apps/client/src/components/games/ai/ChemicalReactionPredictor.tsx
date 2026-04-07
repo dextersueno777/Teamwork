@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { useAuth } from '../../../contexts/AuthContext';
 import { useProgress } from '../../../contexts/ProgressContext';
 
 interface ChemicalReactionPredictorProps {
@@ -233,7 +232,7 @@ const reactions: Reaction[] = [
     conditions: 'heat',
     reactionType: 'thermal decomposition',
     difficulty: 4,
-    description: 'Limestone decomposition'
+    description: 'Heating limestone'
   },
   {
     id: 'photochemical_o3',
@@ -242,16 +241,16 @@ const reactions: Reaction[] = [
     conditions: 'UV light',
     reactionType: 'photochemical',
     difficulty: 5,
-    description: 'Ozone formation'
+    description: 'Ozone formation in sunlight'
   }
 ];
 
 // Get reactions based on grade level
 const getReactionsForGrade = (grade: number): Reaction[] => {
-  if (grade <= 6) {
+  if (grade <= 2) {
     // Simple reactions for younger students (difficulty 1-2)
     return reactions.filter(reaction => reaction.difficulty <= 2);
-  } else if (grade <= 8) {
+  } else if (grade <= 4) {
     // Medium difficulty reactions (difficulty 1-4)
     return reactions.filter(reaction => reaction.difficulty <= 4);
   } else {
@@ -262,15 +261,15 @@ const getReactionsForGrade = (grade: number): Reaction[] => {
 
 // Get number of rounds based on grade
 const getNumberOfRounds = (grade: number): number => {
-  if (grade <= 6) return 5; // Fewer rounds for younger students
-  if (grade <= 8) return 7; // More rounds for middle grades
+  if (grade <= 2) return 5; // Fewer rounds for younger students
+  if (grade <= 4) return 7; // More rounds for middle grades
   return 10; // Most rounds for older students
 };
 
 // Get time per round based on grade
 const getTimePerRound = (grade: number): number => {
-  if (grade <= 6) return 60; // More time for younger students
-  if (grade <= 8) return 45; // Less time for middle grades
+  if (grade <= 2) return 60; // More time for younger students
+  if (grade <= 4) return 45; // Less time for middle grades
   return 30; // Least time for older students
 };
 
@@ -279,10 +278,10 @@ const generateExplanation = (reaction: Reaction, grade: number): string => {
   const reactants = reaction.reactants.map(id => chemicals.find(c => c.id === id)?.name).join(' and ');
   const products = reaction.products.map(id => chemicals.find(c => c.id === id)?.name).join(' and ');
 
-  if (grade <= 6) {
+  if (grade <= 2) {
     // Simple explanation for younger students
     return `When ${reactants} combine, they form ${products}. This is a ${reaction.reactionType} reaction.`;
-  } else if (grade <= 8) {
+  } else if (grade <= 4) {
     // More detailed explanation for middle grades
     let explanation = `In this ${reaction.reactionType} reaction, ${reactants} react to produce ${products}.`;
     if (reaction.conditions) {
@@ -290,7 +289,7 @@ const generateExplanation = (reaction: Reaction, grade: number): string => {
     }
     return explanation;
   } else {
-    // Advanced explanation with chemical formulas and concepts for higher grades
+    // Detailed explanation for grade 5
     const reactantFormulas = reaction.reactants.map(id => chemicals.find(c => c.id === id)?.formula).join(' + ');
     const productFormulas = reaction.products.map(id => chemicals.find(c => c.id === id)?.formula).join(' + ');
 
@@ -298,18 +297,18 @@ const generateExplanation = (reaction: Reaction, grade: number): string => {
     explanation += `\n\nThis ${reaction.reactionType} reaction demonstrates how ${reactants} transform into ${products}.`;
 
     if (reaction.conditions) {
-      explanation += ` The reaction is catalyzed or initiated by ${reaction.conditions}.`;
+      explanation += ` This reaction needs ${reaction.conditions}.`;
     }
 
     // Add specific explanations based on reaction type
     if (reaction.reactionType === 'combustion') {
-      explanation += ' Combustion reactions involve a substance reacting with oxygen, often producing heat and light.';
+      explanation += ' Combustion means a substance reacts with oxygen, often making heat and light.';
     } else if (reaction.reactionType === 'synthesis') {
-      explanation += ' Synthesis reactions combine simpler substances to form a more complex product.';
+      explanation += ' Synthesis means smaller substances join to make a new one.';
     } else if (reaction.reactionType === 'decomposition') {
-      explanation += ' Decomposition reactions break down a complex substance into simpler components.';
+      explanation += ' Decomposition means one substance breaks into simpler parts.';
     } else if (reaction.reactionType === 'neutralization') {
-      explanation += ' Neutralization reactions occur between acids and bases, typically forming water and a salt.';
+      explanation += ' Neutralization happens when an acid and a base react to form water and a salt.';
     }
 
     return explanation;
@@ -333,13 +332,12 @@ const ChemicalReactionPredictor: React.FC<ChemicalReactionPredictorProps> = ({ g
     hintPenalty: 0,
     explanation: ''
   });
-
-  const { currentUser } = useAuth();
+  const startNewRoundRef = useRef<() => void>(() => {});
   const { recordActivity } = useProgress();
 
   // Initialize game
   useEffect(() => {
-    startNewRound();
+    startNewRoundRef.current();
   }, []);
 
   // Timer effect
@@ -380,17 +378,12 @@ const ChemicalReactionPredictor: React.FC<ChemicalReactionPredictorProps> = ({ g
       chemicals.find(c => c.id === id)
     ).filter(c => c !== undefined) as Chemical[];
 
-    // Get reactants as Chemical objects
-    const reactants = randomReaction.reactants.map(id =>
-      chemicals.find(c => c.id === id)
-    ).filter(c => c !== undefined) as Chemical[];
-
     // Create a pool of available chemicals for selection
     // Include correct products and some distractors
     const distractors = chemicals
       .filter(c => !randomReaction.products.includes(c.id) && !randomReaction.reactants.includes(c.id))
       .sort(() => 0.5 - Math.random())
-      .slice(0, grade <= 6 ? 3 : grade <= 8 ? 5 : 7);
+      .slice(0, grade <= 2 ? 3 : grade <= 4 ? 5 : 7);
 
     const availableChemicals = [...distractors, ...correctProducts]
       .sort(() => 0.5 - Math.random());
@@ -408,6 +401,8 @@ const ChemicalReactionPredictor: React.FC<ChemicalReactionPredictorProps> = ({ g
       explanation: generateExplanation(randomReaction, grade)
     }));
   };
+
+  startNewRoundRef.current = startNewRound;
 
   const handleChemicalSelect = (chemicalId: string) => {
     if (gameState.showFeedback) return;
@@ -503,11 +498,11 @@ const ChemicalReactionPredictor: React.FC<ChemicalReactionPredictorProps> = ({ g
 
     const reaction = gameState.currentReaction;
 
-    if (grade <= 6) {
+    if (grade <= 2) {
       // Simple hint for younger students
       const productName = chemicals.find(c => c.id === reaction.products[0])?.name;
       return `One of the products contains ${productName?.split(' ')[0]}.`;
-    } else if (grade <= 8) {
+    } else if (grade <= 4) {
       // More specific hint for middle grades
       const productTypes = reaction.products.map(id =>
         chemicals.find(c => c.id === id)?.type
@@ -554,7 +549,7 @@ const ChemicalReactionPredictor: React.FC<ChemicalReactionPredictorProps> = ({ g
           <p className="text-green-400 font-semibold">+ {xpEarned} XP earned!</p>
           <p className="text-gray-300 mt-4 text-sm">
             You've learned how to predict chemical reactions using patterns and rules!
-            {grade >= 9 && ' This demonstrates the AI concept of rule-based systems and pattern recognition.'}
+            {grade >= 5 && ' This demonstrates the AI concept of rule-based systems and pattern recognition.'}
           </p>
         </div>
       </motion.div>
@@ -622,11 +617,11 @@ const ChemicalReactionPredictor: React.FC<ChemicalReactionPredictorProps> = ({ g
                     <span className="text-white font-medium">{reactant.name}</span>
                     <span className="text-blue-300 text-sm">{reactant.formula}</span>
                   </div>
-                  {grade >= 7 && (
+                  {grade >= 3 && (
                     <div className="mt-1 text-xs text-gray-300">
                       <span className="text-gray-400">Type: </span>
                       {reactant.type}
-                      {grade >= 9 && (
+                      {grade >= 5 && (
                         <span className="ml-2">
                           <span className="text-gray-400">State: </span>
                           {reactant.state}
@@ -640,7 +635,7 @@ const ChemicalReactionPredictor: React.FC<ChemicalReactionPredictorProps> = ({ g
           </div>
 
           {/* AI Concept Explanation for higher grades */}
-          {grade >= 9 && (
+          {grade >= 5 && (
             <div className="mt-3 text-xs text-gray-400 bg-white/5 p-2 rounded-lg">
               <p>AI Concept: Rule-based systems use pattern recognition to predict outcomes based on established rules and patterns.</p>
             </div>
@@ -691,13 +686,13 @@ const ChemicalReactionPredictor: React.FC<ChemicalReactionPredictorProps> = ({ g
                   </div>
 
                   {/* Show more details based on grade level */}
-                  {(grade >= 7 || gameState.showFeedback) && (
+                  {(grade >= 3 || gameState.showFeedback) && (
                     <div className="mt-2 text-xs">
                       <p className="text-gray-400">
                         <span className="text-gray-500">Type: </span>
                         {chemical.type}
                       </p>
-                      {(grade >= 9 || gameState.showFeedback) && (
+                      {(grade >= 5 || gameState.showFeedback) && (
                         <p className="text-gray-400">
                           <span className="text-gray-500">State: </span>
                           {chemical.state}
@@ -768,9 +763,9 @@ const ChemicalReactionPredictor: React.FC<ChemicalReactionPredictorProps> = ({ g
         {!gameState.showFeedback && (
           <div className="mt-4 p-3 bg-white/5 rounded-lg">
             <p className="text-white text-sm">
-              {grade <= 6 ? (
+              {grade <= 2 ? (
                 "Select the chemicals that you think will be produced in this reaction."
-              ) : grade <= 8 ? (
+              ) : grade <= 4 ? (
                 "Based on the reaction type and reactants, predict which products will form. Consider the properties of the chemicals involved."
               ) : (
                 "Analyze the reaction type, reactants, and conditions to predict the products. Apply chemical principles and conservation of elements."

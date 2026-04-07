@@ -6,12 +6,11 @@ interface JigsawPuzzleProps {
 }
 
 const puzzlesByGrade: Record<number, { pieces: string[]; answer: string[] }> = {
-  5: { pieces: ['🐶', '🐱', '🐭', '🐹'], answer: ['🐶', '🐱', '🐭', '🐹'] },
-  6: { pieces: ['🌞', '🌜', '🌍', '⭐'], answer: ['🌞', '🌜', '🌍', '⭐'] },
-  7: { pieces: ['⚛️', '🧬', '🦠', '🔬'], answer: ['⚛️', '🧬', '🦠', '🔬'] },
-  8: { pieces: ['🗻', '🏜️', '🏝️', '🏞️'], answer: ['🗻', '🏜️', '🏝️', '🏞️'] },
-  9: { pieces: ['🦴', '🧠', '🫀', '🫁'], answer: ['🦴', '🧠', '🫀', '🫁'] },
-  10: { pieces: ['⚡', '🔥', '💧', '🌪️'], answer: ['⚡', '🔥', '💧', '🌪️'] },
+  1: { pieces: ['🐶', '🐱', '🐭', '🐹'], answer: ['🐶', '🐱', '🐭', '🐹'] },
+  2: { pieces: ['🌞', '🌧️', '🌈', '❄️'], answer: ['🌞', '🌧️', '🌈', '❄️'] },
+  3: { pieces: ['🌱', '🌿', '🌳', '🍎'], answer: ['🌱', '🌿', '🌳', '🍎'] },
+  4: { pieces: ['📘', '📗', '📕', '📝'], answer: ['📘', '📗', '📕', '📝'] },
+  5: { pieces: ['🧮', '🔬', '🌍', '💡'], answer: ['🧮', '🔬', '🌍', '💡'] },
 };
 
 function shuffle<T>(arr: T[]): T[] {
@@ -19,7 +18,7 @@ function shuffle<T>(arr: T[]): T[] {
 }
 
 const JigsawPuzzle: React.FC<JigsawPuzzleProps> = ({ grade }) => {
-  const puzzle = puzzlesByGrade[grade] || puzzlesByGrade[5];
+  const puzzle = puzzlesByGrade[grade] || puzzlesByGrade[1];
   const [pieces, setPieces] = useState(() => shuffle(puzzle.pieces));
   const [selected, setSelected] = useState<number | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);

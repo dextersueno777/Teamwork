@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { useAuth } from '../../../contexts/AuthContext';
 import { useProgress } from '../../../contexts/ProgressContext';
 
 interface FruitClassifierProps {
@@ -28,10 +27,10 @@ const fruitData: Fruit[] = [
   { name: 'Grapes', color: 'Green', shape: 'Round', size: 'Small' },
   { name: 'Mango', color: 'Yellow', shape: 'Oval', size: 'Medium' },
   { name: 'Watermelon', color: 'Green', shape: 'Round', size: 'Large' },
-  { name: 'Lemon', color: 'Yellow', shape: 'Small', size: 'Sour' },
+  { name: 'Lemon', color: 'Yellow', shape: 'Oval', size: 'Small' },
   { name: 'Strawberry', color: 'Red', shape: 'Heart', size: 'Small' },
   { name: 'Pineapple', color: 'Yellow', shape: 'Oval', size: 'Large' },
-  { name: 'Lime', color: 'Green', shape: 'Small', size: 'Sour' },
+  { name: 'Lime', color: 'Green', shape: 'Round', size: 'Small' },
   { name: 'Pear', color: 'Green', shape: 'Oval', size: 'Medium' },
 ];
 
@@ -70,81 +69,79 @@ const sizeEmojis: Record<string, string> = {
   'Small': '🔽',
   'Medium': '◽',
   'Large': '🔼',
-  'Sour': '😖',
 };
 
 // Generate classification tasks based on grade level
 const generateTasks = (grade: number): ClassificationTask[] => {
-  // Basic tasks for younger students (Class 5-6)
+  // Basic tasks for grades 1-2
   const basicTasks: ClassificationTask[] = [
     {
       fruits: fruitData.filter(f => ['Red', 'Yellow', 'Green'].includes(f.color)),
       targetAttribute: 'color',
       difficulty: 1,
-      question: 'Sort these fruits by their color',
+      question: 'Sort these fruits by color',
     },
     {
       fruits: fruitData.filter(f => ['Small', 'Medium', 'Large'].includes(f.size)),
       targetAttribute: 'size',
       difficulty: 1,
-      question: 'Group these fruits by their size',
+      question: 'Group these fruits by size',
     },
   ];
 
-  // Intermediate tasks for middle grades (Class 7-8)
+  // Intermediate tasks for grades 3-4
   const intermediateTasks: ClassificationTask[] = [
     {
       fruits: fruitData.filter(f => ['Round', 'Oval', 'Long', 'Heart'].includes(f.shape)),
       targetAttribute: 'shape',
       difficulty: 3,
-      question: 'Classify these fruits by their shape',
+      question: 'Sort these fruits by shape',
     },
     {
       fruits: fruitData,
       targetAttribute: 'color',
       difficulty: 2,
-      question: 'Create a decision tree based on color',
+      question: 'Use a simple rule card to sort by color first',
     },
   ];
 
-  // Advanced tasks for older students (Class 9-10)
+  // Advanced tasks for grade 5
   const advancedTasks: ClassificationTask[] = [
     {
       fruits: fruitData,
       targetAttribute: 'shape',
       difficulty: 4,
-      question: 'Build a multi-level classifier based on shape',
+      question: 'Make a two-step sorter: color first, then shape',
     },
     {
       fruits: fruitData,
       targetAttribute: 'size',
       difficulty: 5,
-      question: 'Create an optimal decision tree for classifying by size',
+      question: 'Choose the best sorting rule for each fruit group',
     },
   ];
 
   // Select tasks based on grade level
   let availableTasks: ClassificationTask[] = [];
 
-  if (grade <= 6) {
-    // For grades 5-6, use only basic tasks
+  if (grade <= 2) {
+    // For grades 1-2, use only basic tasks
     availableTasks = basicTasks;
-  } else if (grade <= 8) {
-    // For grades 7-8, use basic and intermediate tasks
+  } else if (grade <= 4) {
+    // For grades 3-4, use basic and intermediate tasks
     availableTasks = [...basicTasks, ...intermediateTasks];
   } else {
-    // For grades 9-10, use all tasks
+    // For grade 5, use all tasks
     availableTasks = [...basicTasks, ...intermediateTasks, ...advancedTasks];
   }
 
   // Further adjust difficulty based on exact grade
   return availableTasks.filter(task => {
-    if (grade === 5) return task.difficulty <= 2;
-    if (grade === 6) return task.difficulty <= 3;
-    if (grade === 7) return task.difficulty <= 3;
-    if (grade === 8) return task.difficulty <= 4;
-    if (grade === 9) return task.difficulty <= 5;
-    if (grade === 10) return task.difficulty <= 5;
+    if (grade === 1) return task.difficulty <= 2;
+    if (grade === 2) return task.difficulty <= 3;
+    if (grade === 3) return task.difficulty <= 3;
+    if (grade === 4) return task.difficulty <= 4;
+    if (grade === 5) return task.difficulty <= 5;
     return true;
   });
 };
@@ -158,8 +155,7 @@ const FruitClassifier: React.FC<FruitClassifierProps> = ({ grade }) => {
   const [gameCompleted, setGameCompleted] = useState(false);
   const [timeRemaining, setTimeRemaining] = useState(120); // 2 minutes per task
   const [draggedFruit, setDraggedFruit] = useState<string | null>(null);
-
-  const { currentUser } = useAuth();
+  const handleSubmitRef = useRef<() => void>(() => {});
   const { recordActivity } = useProgress();
 
   // Initialize tasks based on grade
@@ -189,7 +185,7 @@ const FruitClassifier: React.FC<FruitClassifierProps> = ({ grade }) => {
       setTimeRemaining(prev => {
         if (prev <= 1) {
           clearInterval(timer);
-          handleSubmit();
+          handleSubmitRef.current();
           return 0;
         }
         return prev - 1;
@@ -254,6 +250,8 @@ const FruitClassifier: React.FC<FruitClassifierProps> = ({ grade }) => {
     setTimeRemaining(0);
   };
 
+  handleSubmitRef.current = handleSubmit;
+
   const handleNextTask = () => {
     if (currentTaskIndex < tasks.length - 1) {
       setCurrentTaskIndex(currentTaskIndex + 1);
@@ -298,15 +296,6 @@ const FruitClassifier: React.FC<FruitClassifierProps> = ({ grade }) => {
     if (attribute === 'shape') return shapeEmojis[fruit.shape]?.emoji || fruit.shape;
     if (attribute === 'size') return sizeEmojis[fruit.size] || fruit.size;
     return fruit[attribute];
-  };
-
-  // Get attribute display name
-  const getAttributeDisplay = (attribute: keyof Fruit) => {
-    if (attribute === 'name') return 'Name';
-    if (attribute === 'color') return 'Color';
-    if (attribute === 'shape') return 'Shape';
-    if (attribute === 'size') return 'Size';
-    return attribute;
   };
 
   if (tasks.length === 0) {
@@ -395,7 +384,7 @@ const FruitClassifier: React.FC<FruitClassifierProps> = ({ grade }) => {
                   >
                     <span className="text-2xl mb-1">{fruitEmojis[fruit.name]}</span>
                     <span className="text-white text-sm">{fruit.name}</span>
-                    {grade >= 7 && (
+                    {grade >= 3 && (
                       <div className="flex mt-1 gap-1">
                         <span title={`Color: ${fruit.color}`} className="text-xs">{colorEmojis[fruit.color]}</span>
                         <span title={`Shape: ${shapeEmojis[fruit.shape]?.description}`} className="text-xs">{shapeEmojis[fruit.shape]?.emoji}</span>
@@ -501,7 +490,7 @@ const FruitClassifier: React.FC<FruitClassifierProps> = ({ grade }) => {
           </motion.button>
         )}
 
-        {grade >= 8 && !showFeedback && (
+        {grade >= 4 && !showFeedback && (
           <div className="mt-4 p-3 bg-white/5 rounded-lg">
             <p className="text-white text-sm mb-2">Decision Tree Tips:</p>
             <ul className="text-gray-300 text-xs list-disc pl-4">

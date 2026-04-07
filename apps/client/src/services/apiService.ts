@@ -3,7 +3,7 @@
  */
 
 // Default API URL from environment variable or localhost
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5003';
 
 // Leaderboard interfaces
 export interface LeaderboardEntry {
@@ -11,6 +11,7 @@ export interface LeaderboardEntry {
   xp: number;
   level: number;
   avatar?: string;
+  grade?: number;
 }
 
 export interface LeaderboardResponse {
@@ -24,9 +25,10 @@ export interface LeaderboardResponse {
  * @param limit Number of users to retrieve (default: 10)
  * @returns Promise with leaderboard data
  */
-export const fetchLeaderboard = async (limit: number = 10): Promise<LeaderboardResponse> => {
+export const fetchLeaderboard = async (limit: number = 10, grade?: number): Promise<LeaderboardResponse> => {
   try {
-    const response = await fetch(`${API_URL}/api/leaderboard/top?limit=${limit}`);
+    const gradeQuery = typeof grade === 'number' ? `&grade=${grade}` : '';
+    const response = await fetch(`${API_URL}/api/leaderboard/top?limit=${limit}${gradeQuery}`);
     
     if (!response.ok) {
       throw new Error(`Failed to fetch leaderboard: ${response.status}`);
@@ -93,8 +95,10 @@ export const fetchUserProgress = async (userId: string): Promise<ProgressRespons
  */
 export const updateUserProgress = async (
   userId: string,
+  gameId: number,
   xpEarned: number,
-  gameResult?: any
+  gameResult?: any,
+  mode?: 'normal' | 'challenge'
 ): Promise<ProgressResponse> => {
   try {
     const response = await fetch(`${API_URL}/api/progress/update`, {
@@ -104,8 +108,10 @@ export const updateUserProgress = async (
       },
       body: JSON.stringify({
         userId,
+        gameId,
         xpEarned,
-        gameResult
+        gameResult,
+        mode
       })
     });
     
@@ -120,6 +126,61 @@ export const updateUserProgress = async (
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Failed to update progress'
+    };
+  }
+};
+
+export const startGameSession = async (userId: string, gameId: number): Promise<{
+  success: boolean;
+  mode?: 'normal' | 'challenge';
+  error?: string;
+}> => {
+  try {
+    const response = await fetch(`${API_URL}/api/games/start`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ userId, gameId })
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+      return { success: false, error: data.error || 'Failed to start game' };
+    }
+
+    return data;
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to start game'
+    };
+  }
+};
+
+export const unlockNextGrade = async (
+  userId: string,
+  scorePercent: number
+): Promise<{ success: boolean; unlockedGrades?: number[]; error?: string }> => {
+  try {
+    const response = await fetch(`${API_URL}/api/grades/unlock-next`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ userId, scorePercent })
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+      return { success: false, error: data.error || 'Failed to unlock grade' };
+    }
+
+    return data;
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to unlock grade'
     };
   }
 };

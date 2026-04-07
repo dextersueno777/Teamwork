@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { useAuth } from '../../../contexts/AuthContext';
 import { useProgress } from '../../../contexts/ProgressContext';
 
 interface WordPredictorProps {
@@ -17,7 +16,7 @@ interface Sentence {
 
 // Generate sentences with missing words based on grade level
 const generateSentences = (grade: number): Sentence[] => {
-  // Basic sentences for younger students (Class 5-6)
+  // Basic sentences for grades 1-2
   const basicSentences: Sentence[] = [
     {
       text: "The sky is _____.",
@@ -51,80 +50,80 @@ const generateSentences = (grade: number): Sentence[] => {
     }
   ];
 
-  // Intermediate sentences for middle grades (Class 7-8)
+  // Intermediate sentences for grades 3-4
   const intermediateSentences: Sentence[] = [
     {
-      text: "The scientist conducted an _____ to test the hypothesis.",
+      text: "The class did an _____ to see which paper airplane flies farthest.",
       missingWord: "experiment",
       options: ["experiment", "adventure", "exercise", "exhibition"],
       context: "Topic: Science class",
       difficulty: 3
     },
     {
-      text: "The ancient civilization built _____ to honor their gods.",
+      text: "People in old times built large _____ for worship.",
       missingWord: "temples",
       options: ["temples", "hospitals", "schools", "libraries"],
-      context: "Topic: History lesson",
+      context: "Topic: Social studies",
       difficulty: 3
     },
     {
-      text: "The author used _____ to describe the character's feelings.",
+      text: "The writer used _____ like 'my heart is a drum' to show feelings.",
       missingWord: "metaphors",
       options: ["metaphors", "calculators", "telescopes", "thermometers"],
-      context: "Topic: English literature",
+      context: "Topic: English",
       difficulty: 3
     },
     {
-      text: "The ecosystem's _____ was disrupted by the invasive species.",
+      text: "When too many fish were removed, the pond's _____ changed.",
       missingWord: "balance",
       options: ["balance", "temperature", "color", "name"],
-      context: "Topic: Environmental science",
+      context: "Topic: Environment",
       difficulty: 4
     },
     {
-      text: "The politician's speech was designed to _____ the audience.",
+      text: "The team captain gave a speech to _____ everyone to keep trying.",
       missingWord: "persuade",
       options: ["persuade", "confuse", "bore", "frighten"],
-      context: "Topic: Public speaking",
+      context: "Topic: Communication",
       difficulty: 4
     }
   ];
 
-  // Advanced sentences for older students (Class 9-10)
+  // Advanced sentences for grade 5
   const advancedSentences: Sentence[] = [
     {
-      text: "The economic _____ led to widespread unemployment and financial instability.",
-      missingWord: "recession",
-      options: ["recession", "celebration", "renovation", "expedition"],
-      context: "Topic: Economics - The article discusses the impact of market downturns on society.",
+      text: "After many dry weeks, the farmer hoped for enough _____ to help the crops.",
+      missingWord: "rainfall",
+      options: ["rainfall", "sandfall", "bookfall", "soundfall"],
+      context: "Topic: Weather and farming",
       difficulty: 4
     },
     {
-      text: "The novel's protagonist undergoes a significant _____ as the plot develops.",
+      text: "The caterpillar's _____ into a butterfly amazed the class.",
       missingWord: "transformation",
       options: ["transformation", "transportation", "transaction", "translation"],
-      context: "Topic: Literary analysis - Character development in modern fiction.",
+      context: "Topic: Life science",
       difficulty: 4
     },
     {
-      text: "Quantum physics challenges our _____ of reality at the subatomic level.",
+      text: "Looking at the same picture closely changed my _____ of what I first saw.",
       missingWord: "perception",
       options: ["perception", "celebration", "decoration", "plantation"],
-      context: "Topic: Physics - Discussion of quantum mechanics principles.",
+      context: "Topic: Observation skills",
       difficulty: 5
     },
     {
-      text: "The philosophical _____ examines the nature of knowledge and its limitations.",
+      text: "The class had a respectful _____ about how to reduce plastic waste.",
       missingWord: "discourse",
       options: ["discourse", "discord", "discount", "discovery"],
-      context: "Topic: Philosophy - Epistemological debates among scholars.",
+      context: "Topic: Classroom discussion",
       difficulty: 5
     },
     {
-      text: "The algorithm's _____ allows it to improve its performance over time without explicit programming.",
+      text: "The robot's _____ helps it get better after each practice round.",
       missingWord: "learning",
       options: ["learning", "lighting", "limiting", "listing"],
-      context: "Topic: Computer Science - Introduction to machine learning concepts.",
+      context: "Topic: Intro to AI",
       difficulty: 5
     }
   ];
@@ -132,56 +131,55 @@ const generateSentences = (grade: number): Sentence[] => {
   // Select sentences based on grade level
   let availableSentences: Sentence[] = [];
 
-  if (grade <= 6) {
-    // For grades 5-6, use only basic sentences
+  if (grade <= 2) {
+    // For grades 1-2, use only basic sentences
     availableSentences = basicSentences;
-  } else if (grade <= 8) {
-    // For grades 7-8, use basic and intermediate sentences
+  } else if (grade <= 4) {
+    // For grades 3-4, use basic and intermediate sentences
     availableSentences = [...basicSentences, ...intermediateSentences];
   } else {
-    // For grades 9-10, use all sentences
+    // For grade 5, use all sentences
     availableSentences = [...basicSentences, ...intermediateSentences, ...advancedSentences];
   }
 
   // Further adjust difficulty based on exact grade
   return availableSentences.filter(sentence => {
-    if (grade === 5) return sentence.difficulty <= 2;
-    if (grade === 6) return sentence.difficulty <= 3;
-    if (grade === 7) return sentence.difficulty <= 3;
-    if (grade === 8) return sentence.difficulty <= 4;
-    if (grade === 9) return sentence.difficulty <= 5;
-    if (grade === 10) return sentence.difficulty <= 5;
+    if (grade === 1) return sentence.difficulty <= 2;
+    if (grade === 2) return sentence.difficulty <= 3;
+    if (grade === 3) return sentence.difficulty <= 3;
+    if (grade === 4) return sentence.difficulty <= 4;
+    if (grade === 5) return sentence.difficulty <= 5;
     return true;
   });
 };
 
 // Generate a sequence of sentences for a paragraph prediction task (higher grades)
 const generateParagraph = (grade: number): { sentences: string[], missingWords: string[], options: string[][] } => {
-  if (grade <= 7) {
-    // Simple paragraph for grade 7
+  if (grade <= 2) {
+    // Simple paragraph for grades 1-2
     return {
       sentences: [
-        "The students went on a field trip to the museum.",
-        "They saw many interesting _____.",
-        "The guide explained the history of each _____.",
-        "Everyone enjoyed learning new _____."
+        "Mia went to the park with her class.",
+        "She saw many colorful _____.",
+        "A robin built a nest in a _____.",
+        "Mia wrote three new _____ in her notebook."
       ],
-      missingWords: ["exhibits", "artifact", "facts"],
+      missingWords: ["flowers", "tree", "words"],
       options: [
-        ["exhibits", "games", "teachers", "buses"],
-        ["artifact", "student", "building", "ticket"],
-        ["facts", "songs", "jokes", "games"]
+        ["flowers", "tables", "candles", "engines"],
+        ["tree", "train", "road", "cloud"],
+        ["words", "chairs", "plates", "toys"]
       ]
     };
-  } else if (grade <= 9) {
-    // More complex paragraph for grade 8-9
+  } else if (grade <= 4) {
+    // More complex paragraph for grades 3-4
     return {
       sentences: [
-        "The scientific method provides a systematic approach to research.",
-        "It begins with making an _____ about a phenomenon.",
-        "Researchers then design _____ to test their hypotheses.",
-        "Data collection and _____ follow the experimental phase.",
-        "Finally, scientists draw _____ based on their findings."
+        "Our class planted bean seeds in two cups.",
+        "First, we made an _____ about which seed would grow faster.",
+        "Next, we ran simple _____ by giving one cup more sunlight.",
+        "After one week, we wrote our _____ in a chart.",
+        "In the end, we shared our _____ with the class."
       ],
       missingWords: ["observation", "experiments", "analysis", "conclusions"],
       options: [
@@ -192,19 +190,19 @@ const generateParagraph = (grade: number): { sentences: string[], missingWords: 
       ]
     };
   } else {
-    // Advanced paragraph for grade 10
+    // Advanced paragraph for grade 5
     return {
       sentences: [
-        "Artificial intelligence systems utilize various algorithms to process information.",
-        "Neural networks mimic the _____ of the human brain to recognize patterns.",
-        "Machine learning models improve their _____ through exposure to more data.",
-        "Natural language processing enables computers to _____ and generate human language.",
-        "Computer vision algorithms can _____ and interpret visual information from the world.",
-        "These technologies continue to _____ our understanding of what machines can accomplish."
+        "Our school built a small AI club project.",
+        "The model learned the _____ of animal photos.",
+        "With more examples, its _____ became better each day.",
+        "The language tool could _____ simple student questions.",
+        "A camera program could _____ objects in the classroom.",
+        "Projects like these help _____ what students can create with technology."
       ],
-      missingWords: ["structure", "performance", "understand", "detect", "expand"],
+      missingWords: ["patterns", "performance", "understand", "detect", "expand"],
       options: [
-        ["structure", "schedule", "sculpture", "stricture"],
+        ["patterns", "paints", "passages", "paddles"],
         ["performance", "permanence", "preference", "persistence"],
         ["understand", "undermine", "undertake", "underline"],
         ["detect", "deflect", "defect", "deject"],
@@ -227,14 +225,14 @@ const WordPredictor: React.FC<WordPredictorProps> = ({ grade }) => {
   const [paragraphAnswers, setParagraphAnswers] = useState<string[]>([]);
   const [currentParagraphIndex, setCurrentParagraphIndex] = useState(0);
   const [showParagraphFeedback, setShowParagraphFeedback] = useState(false);
-
-  const { currentUser } = useAuth();
+  const handleSubmitRef = useRef<() => void>(() => {});
+  const handleParagraphSubmitRef = useRef<() => void>(() => {});
   const { recordActivity } = useProgress();
 
   // Initialize game based on grade
   useEffect(() => {
-    // For higher grades, offer paragraph mode
-    if (grade >= 7) {
+    // For higher elementary grades, offer paragraph mode
+    if (grade >= 3) {
       setGameMode(Math.random() > 0.5 ? 'sentence' : 'paragraph');
     } else {
       setGameMode('sentence');
@@ -247,7 +245,7 @@ const WordPredictor: React.FC<WordPredictorProps> = ({ grade }) => {
     setSentences(shuffled.slice(0, 5));
 
     // Generate paragraph if in paragraph mode
-    if (grade >= 7) {
+    if (grade >= 3) {
       const generatedParagraph = generateParagraph(grade);
       setParagraph(generatedParagraph);
       setParagraphAnswers(new Array(generatedParagraph.missingWords.length).fill(''));
@@ -265,9 +263,9 @@ const WordPredictor: React.FC<WordPredictorProps> = ({ grade }) => {
         if (prev <= 1) {
           clearInterval(timer);
           if (gameMode === 'sentence') {
-            handleSubmit();
+            handleSubmitRef.current();
           } else {
-            handleParagraphSubmit();
+            handleParagraphSubmitRef.current();
           }
           return 0;
         }
@@ -302,6 +300,8 @@ const WordPredictor: React.FC<WordPredictorProps> = ({ grade }) => {
     setTimeRemaining(0);
   };
 
+  handleSubmitRef.current = handleSubmit;
+
   const handleParagraphSubmit = () => {
     if (!paragraph) return;
 
@@ -319,6 +319,8 @@ const WordPredictor: React.FC<WordPredictorProps> = ({ grade }) => {
     setShowParagraphFeedback(true);
     setTimeRemaining(0);
   };
+
+  handleParagraphSubmitRef.current = handleParagraphSubmit;
 
   const handleNextSentence = () => {
     if (currentSentenceIndex < sentences.length - 1) {
@@ -462,7 +464,7 @@ const WordPredictor: React.FC<WordPredictorProps> = ({ grade }) => {
             </div>
           </div>
 
-          {currentSentence.context && grade >= 7 && (
+          {currentSentence.context && grade >= 3 && (
             <div className="bg-white/5 p-3 rounded-lg mb-4">
               <p className="text-gray-300 text-sm">{currentSentence.context}</p>
             </div>
@@ -495,7 +497,7 @@ const WordPredictor: React.FC<WordPredictorProps> = ({ grade }) => {
                     '✓ Correct prediction!' :
                     `✗ Incorrect. The correct word is "${currentSentence.missingWord}"`}
                 </p>
-                {grade >= 8 && (
+                {grade >= 4 && (
                   <p className="text-sm text-gray-300">
                     {selectedOption === currentSentence.missingWord ?
                       'You correctly identified the most likely word based on the context!' :

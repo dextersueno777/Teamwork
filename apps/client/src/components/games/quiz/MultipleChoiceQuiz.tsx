@@ -8,46 +8,40 @@ interface MultipleChoiceQuizProps {
 }
 
 const questionsByGrade: Record<number, { question: string; options: string[]; answer: number }[]> = {
+  1: [
+    { question: 'What is 1 + 2?', options: ['2', '3', '4', '5'], answer: 1 },
+    { question: 'Which one is a fruit?', options: ['Apple', 'Stone', 'Chair', 'Pencil'], answer: 0 },
+    { question: 'How many sides does a triangle have?', options: ['2', '3', '4', '5'], answer: 1 },
+    { question: 'Which animal says "meow"?', options: ['Dog', 'Cat', 'Cow', 'Duck'], answer: 1 },
+  ],
+  2: [
+    { question: 'What is 5 + 4?', options: ['8', '9', '10', '11'], answer: 1 },
+    { question: 'Which is a planet?', options: ['Moon', 'Mars', 'River', 'Tree'], answer: 1 },
+    { question: 'What do plants need to grow?', options: ['Water', 'Plastic', 'Metal', 'Smoke'], answer: 0 },
+    { question: 'What is the opposite of hot?', options: ['Big', 'Cold', 'Fast', 'Soft'], answer: 1 },
+  ],
+  3: [
+    { question: 'What is 12 - 5?', options: ['5', '6', '7', '8'], answer: 2 },
+    { question: 'Which part of a plant absorbs water?', options: ['Leaf', 'Stem', 'Flower', 'Root'], answer: 3 },
+    { question: 'Which sentence is correct?', options: ['She go to school.', 'She goes to school.', 'She going school.', 'She gone school.'], answer: 1 },
+    { question: 'Which shape has 4 equal sides?', options: ['Triangle', 'Rectangle', 'Square', 'Circle'], answer: 2 },
+  ],
+  4: [
+    { question: 'What is 6 x 7?', options: ['36', '40', '42', '48'], answer: 2 },
+    { question: 'Water changes to vapor by _____.', options: ['Melting', 'Evaporation', 'Freezing', 'Condensation'], answer: 1 },
+    { question: 'Which is a synonym of "happy"?', options: ['Sad', 'Angry', 'Joyful', 'Slow'], answer: 2 },
+    { question: 'How many hours are there in a day?', options: ['12', '18', '24', '36'], answer: 2 },
+  ],
   5: [
-    { question: 'What is 2 + 3?', options: ['4', '5', '6', '7'], answer: 1 },
-    { question: 'Which is a mammal?', options: ['Shark', 'Frog', 'Dog', 'Eagle'], answer: 2 },
-    { question: 'What color are bananas?', options: ['Red', 'Yellow', 'Blue', 'Green'], answer: 1 },
-    { question: 'Which is a fruit?', options: ['Carrot', 'Potato', 'Apple', 'Lettuce'], answer: 2 },
-  ],
-  6: [
-    { question: 'What is 12 x 3?', options: ['36', '24', '15', '30'], answer: 0 },
-    { question: 'Which planet is closest to the Sun?', options: ['Venus', 'Earth', 'Mercury', 'Mars'], answer: 2 },
-    { question: 'What gas do plants breathe in?', options: ['Oxygen', 'Carbon Dioxide', 'Nitrogen', 'Hydrogen'], answer: 1 },
-    { question: 'Who wrote "The Jungle Book"?', options: ['J.K. Rowling', 'Rudyard Kipling', 'Mark Twain', 'Roald Dahl'], answer: 1 },
-  ],
-  7: [
-    { question: 'What is the square root of 49?', options: ['6', '7', '8', '9'], answer: 1 },
-    { question: 'Who discovered gravity?', options: ['Newton', 'Einstein', 'Galileo', 'Curie'], answer: 0 },
-    { question: 'Which is a prime number?', options: ['4', '6', '9', '11'], answer: 3 },
-    { question: 'What is H2O?', options: ['Salt', 'Water', 'Oxygen', 'Hydrogen'], answer: 1 },
-  ],
-  8: [
-    { question: 'What is 15% of 200?', options: ['20', '25', '30', '35'], answer: 2 },
-    { question: 'Who painted the Mona Lisa?', options: ['Van Gogh', 'Picasso', 'Da Vinci', 'Rembrandt'], answer: 2 },
-    { question: 'What is the capital of Japan?', options: ['Beijing', 'Seoul', 'Tokyo', 'Bangkok'], answer: 2 },
-    { question: 'Which is a non-renewable resource?', options: ['Wind', 'Solar', 'Coal', 'Water'], answer: 2 },
-  ],
-  9: [
-    { question: 'What is the value of π (pi) to 2 decimal places?', options: ['3.12', '3.14', '3.16', '3.18'], answer: 1 },
-    { question: 'Who developed the theory of relativity?', options: ['Newton', 'Einstein', 'Tesla', 'Bohr'], answer: 1 },
-    { question: 'Which is a chemical change?', options: ['Melting', 'Boiling', 'Rusting', 'Freezing'], answer: 2 },
-    { question: 'What is the powerhouse of the cell?', options: ['Nucleus', 'Mitochondria', 'Ribosome', 'Chloroplast'], answer: 1 },
-  ],
-  10: [
-    { question: 'What is the derivative of x^2?', options: ['x', '2x', 'x^2', '2'], answer: 1 },
-    { question: 'Who wrote "Hamlet"?', options: ['Shakespeare', 'Dickens', 'Austen', 'Homer'], answer: 0 },
-    { question: 'Which is a noble gas?', options: ['Oxygen', 'Nitrogen', 'Argon', 'Hydrogen'], answer: 2 },
-    { question: 'What is the SI unit of force?', options: ['Joule', 'Newton', 'Watt', 'Pascal'], answer: 1 },
+    { question: 'What is 3/4 + 1/4?', options: ['1/2', '1', '3/4', '5/4'], answer: 1 },
+    { question: 'Which organ pumps blood in the body?', options: ['Lungs', 'Brain', 'Liver', 'Heart'], answer: 3 },
+    { question: 'Identify the verb: "Birds fly high."', options: ['Birds', 'fly', 'high', 'the'], answer: 1 },
+    { question: 'Which is a renewable source of energy?', options: ['Coal', 'Diesel', 'Solar', 'Petrol'], answer: 2 },
   ],
 };
 
 const MultipleChoiceQuiz: React.FC<MultipleChoiceQuizProps> = ({ grade }) => {
-  const questions = questionsByGrade[grade] || questionsByGrade[5];
+  const questions = questionsByGrade[grade] || questionsByGrade[1];
   const [current, setCurrent] = useState(0);
   const [score, setScore] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -75,6 +69,7 @@ const MultipleChoiceQuiz: React.FC<MultipleChoiceQuizProps> = ({ grade }) => {
 
   const { currentUser } = useAuth();
   const { recordActivity } = useProgress();
+  const completionRecordedRef = React.useRef(false);
 
   // Calculate XP earned based on score and grade level
   const calculateXpEarned = () => {
@@ -86,9 +81,7 @@ const MultipleChoiceQuiz: React.FC<MultipleChoiceQuizProps> = ({ grade }) => {
   };
 
   // Handle quiz completion and update progress
-  const handleQuizCompletion = () => {
-    if (!finished) return;
-    
+  const handleQuizCompletion = React.useCallback(() => {
     const xpEarned = calculateXpEarned();
     const isPerfectScore = score === questions.length;
     
@@ -112,14 +105,15 @@ const MultipleChoiceQuiz: React.FC<MultipleChoiceQuizProps> = ({ grade }) => {
         });
       }
     }
-  };
+  }, [calculateXpEarned, score, questions.length, recordActivity, currentUser]);
 
   // Call handleQuizCompletion when quiz is finished
   React.useEffect(() => {
-    if (finished) {
+    if (finished && !completionRecordedRef.current) {
+      completionRecordedRef.current = true;
       handleQuizCompletion();
     }
-  }, [finished]);
+  }, [finished, handleQuizCompletion]);
 
   if (finished) {
     const xpEarned = calculateXpEarned();

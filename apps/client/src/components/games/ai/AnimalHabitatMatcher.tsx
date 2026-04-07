@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { useAuth } from '../../../contexts/AuthContext';
 import { useProgress } from '../../../contexts/ProgressContext';
 
 interface AnimalHabitatMatcherProps {
@@ -187,10 +186,10 @@ const habitats: Habitat[] = [
 
 // Generate explanations based on animal features and habitat features
 const generateExplanation = (animal: Animal, habitat: Habitat, grade: number): string => {
-  if (grade <= 6) {
+  if (grade <= 2) {
     // Simple explanation for younger students
     return `${animal.name}s live in ${habitat.name}s because they have ${animal.features.slice(0, 2).join(' and ')} which helps them survive in ${habitat.features.slice(0, 2).join(' and ')}.`;
-  } else if (grade <= 8) {
+  } else if (grade <= 4) {
     // More detailed explanation for middle grades
     return `${animal.name}s are adapted to ${habitat.name} environments. Their ${animal.features.slice(0, 3).join(', ')} are adaptations that help them thrive in conditions like ${habitat.features.slice(0, 3).join(', ')}.`;
   } else {
@@ -201,10 +200,10 @@ const generateExplanation = (animal: Animal, habitat: Habitat, grade: number): s
 
 // Filter animals based on grade level
 const getAnimalsForGrade = (grade: number): Animal[] => {
-  if (grade <= 6) {
+  if (grade <= 2) {
     // Easier animals for younger students (difficulty 1-2)
     return animals.filter(animal => animal.difficulty <= 2);
-  } else if (grade <= 8) {
+  } else if (grade <= 4) {
     // Medium difficulty animals (difficulty 1-4)
     return animals.filter(animal => animal.difficulty <= 4);
   } else {
@@ -215,22 +214,22 @@ const getAnimalsForGrade = (grade: number): Animal[] => {
 
 // Get number of habitats to show based on grade
 const getNumberOfHabitatsToShow = (grade: number): number => {
-  if (grade <= 6) return 3; // Fewer options for younger students
-  if (grade <= 8) return 5; // More options for middle grades
+  if (grade <= 2) return 3; // Fewer options for younger students
+  if (grade <= 4) return 5; // More options for middle grades
   return 7; // Most options for older students
 };
 
 // Get number of rounds based on grade
 const getNumberOfRounds = (grade: number): number => {
-  if (grade <= 6) return 5; // Fewer rounds for younger students
-  if (grade <= 8) return 7; // More rounds for middle grades
+  if (grade <= 2) return 5; // Fewer rounds for younger students
+  if (grade <= 4) return 7; // More rounds for middle grades
   return 10; // Most rounds for older students
 };
 
 // Get time per round based on grade
 const getTimePerRound = (grade: number): number => {
-  if (grade <= 6) return 45; // More time for younger students
-  if (grade <= 8) return 35; // Less time for middle grades
+  if (grade <= 2) return 45; // More time for younger students
+  if (grade <= 4) return 35; // Less time for middle grades
   return 30; // Least time for older students
 };
 
@@ -249,13 +248,12 @@ const AnimalHabitatMatcher: React.FC<AnimalHabitatMatcherProps> = ({ grade }) =>
     explanation: '',
     showExplanation: false
   });
-
-  const { currentUser } = useAuth();
+  const startNewRoundRef = useRef<() => void>(() => {});
   const { recordActivity } = useProgress();
 
   // Initialize game
   useEffect(() => {
-    startNewRound();
+    startNewRoundRef.current();
   }, []);
 
   // Timer effect
@@ -315,6 +313,8 @@ const AnimalHabitatMatcher: React.FC<AnimalHabitatMatcherProps> = ({ grade }) =>
       showExplanation: false
     }));
   };
+
+  startNewRoundRef.current = startNewRound;
 
   const handleHabitatSelect = (habitatId: number) => {
     if (gameState.showFeedback || gameState.selectedHabitat !== null) return;
@@ -390,7 +390,7 @@ const AnimalHabitatMatcher: React.FC<AnimalHabitatMatcherProps> = ({ grade }) =>
 
   // Render feature list with appropriate complexity based on grade
   const renderFeatures = (features: string[]) => {
-    const numFeatures = grade <= 6 ? 3 : grade <= 8 ? 4 : 5;
+    const numFeatures = grade <= 2 ? 3 : grade <= 4 ? 4 : 5;
 
     return (
       <ul className="text-sm text-gray-300 list-disc pl-5">
@@ -519,7 +519,7 @@ const AnimalHabitatMatcher: React.FC<AnimalHabitatMatcherProps> = ({ grade }) =>
                 <h4 className="text-white font-semibold mb-1">{habitat.name}</h4>
 
                 {/* Show habitat features based on grade level */}
-                {(grade >= 7 || gameState.showFeedback) && (
+                {(grade >= 3 || gameState.showFeedback) && (
                   <div className="mt-1">
                     <p className="text-xs text-gray-400 mb-1">Characteristics:</p>
                     {renderFeatures(habitat.features)}
@@ -576,7 +576,7 @@ const AnimalHabitatMatcher: React.FC<AnimalHabitatMatcherProps> = ({ grade }) =>
             <p className="text-gray-300 text-sm">{gameState.explanation}</p>
 
             {/* Additional AI concept explanation for higher grades */}
-            {grade >= 8 && (
+            {grade >= 4 && (
               <div className="mt-3 p-2 bg-white/5 rounded-lg">
                 <p className="text-xs text-blue-300">
                   <span className="font-bold">AI Connection:</span> This matching process is similar to how AI classification algorithms work.
@@ -592,9 +592,9 @@ const AnimalHabitatMatcher: React.FC<AnimalHabitatMatcherProps> = ({ grade }) =>
         {!gameState.showFeedback && (
           <div className="mt-4 p-3 bg-white/5 rounded-lg">
             <p className="text-white text-sm">
-              {grade <= 6 ? (
+              {grade <= 2 ? (
                 "Look at the animal's features and choose where it lives!"
-              ) : grade <= 8 ? (
+              ) : grade <= 4 ? (
                 "Match the animal to its habitat by analyzing how its features help it survive in that environment."
               ) : (
                 "Analyze the animal's adaptations and match it to the habitat where these features provide evolutionary advantages."

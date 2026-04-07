@@ -1,5 +1,4 @@
 import Groq from 'groq-sdk';
-import { logger } from '../server';
 
 // Initialize Groq client
 const groq = new Groq({
@@ -21,7 +20,7 @@ export const processQuestion = async (question: string): Promise<ChatbotResponse
   try {
     // For development purposes, use a mock response if API key is not configured
     if (!process.env.GROQ_API_KEY) {
-      logger.warn('Groq API key not configured, using mock response');
+      console.warn('Groq API key not configured, using mock response');
       
       // Simple mock response for basic questions
       if (question.toLowerCase().includes('hi') || question.toLowerCase().includes('hello')) {
@@ -102,7 +101,7 @@ Always be encouraging and end responses with enthusiasm for learning!`;
       response: response.trim()
     };
   } catch (error: any) {
-    logger.error('Error in chatbot service:', error);
+    console.error('Error in chatbot service:', error);
     
     // Return fallback response for any errors
     return {

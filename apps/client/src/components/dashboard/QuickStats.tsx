@@ -9,7 +9,7 @@ interface QuickStatsProps {
 }
 
 const QuickStats: React.FC<QuickStatsProps> = ({ user }) => {
-  const { weeklyProgress, getTodayXp, getWeeklyGames } = useProgress();
+  const { weeklyProgress, getTodayXp, getWeeklyGames, getTopSubject, getTopCognitiveSkill } = useProgress();
   
   // Calculate next level XP requirement
   const nextLevelXp = user.level * 100;
@@ -23,6 +23,8 @@ const QuickStats: React.FC<QuickStatsProps> = ({ user }) => {
   
   // Get current streak
   const currentStreak = weeklyProgress?.currentStreak || 0;
+  const topSubject = getTopSubject();
+  const topCognitiveSkill = getTopCognitiveSkill();
   
   const stats = [
     {
@@ -44,14 +46,14 @@ const QuickStats: React.FC<QuickStatsProps> = ({ user }) => {
       value: weeklyProgress?.totalGamesPlayed || 0,
       icon: Clock,
       color: 'from-blue-500 to-cyan-500',
-      change: weeklyGamesPlayed > 0 ? `+${weeklyGamesPlayed} this week` : 'No games this week'
+      change: weeklyGamesPlayed > 0 ? `Top subject: ${topSubject}` : 'No games this week'
     },
     {
       title: 'Day Streak',
       value: currentStreak,
       icon: TrendingUp,
       color: 'from-green-500 to-emerald-500',
-      change: currentStreak > 0 ? 'Keep it up!' : 'Start your streak!'
+      change: currentStreak > 0 ? `Top skill: ${topCognitiveSkill}` : 'Start your streak!'
     }
   ];
 

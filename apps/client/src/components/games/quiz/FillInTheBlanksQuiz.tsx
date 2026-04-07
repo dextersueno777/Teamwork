@@ -6,46 +6,40 @@ interface FillInTheBlanksQuizProps {
 }
 
 const questionsByGrade: Record<number, { sentence: string; answer: string }[]> = {
+  1: [
+    { sentence: 'The color of grass is _____.', answer: 'green' },
+    { sentence: 'A baby dog is called a _____.', answer: 'puppy' },
+    { sentence: '1 + 1 = _____.', answer: '2' },
+    { sentence: 'The Sun rises in the _____.', answer: 'east' },
+  ],
+  2: [
+    { sentence: 'The opposite of day is _____.', answer: 'night' },
+    { sentence: 'A shape with three sides is a _____.', answer: 'triangle' },
+    { sentence: '5 + 5 = _____.', answer: '10' },
+    { sentence: 'Plants need _____ to grow.', answer: 'water' },
+  ],
+  3: [
+    { sentence: 'The largest planet is _____.', answer: 'Jupiter' },
+    { sentence: '10 - 4 = _____.', answer: '6' },
+    { sentence: 'A person who teaches is a _____.', answer: 'teacher' },
+    { sentence: 'The past tense of go is _____.', answer: 'went' },
+  ],
+  4: [
+    { sentence: 'Water changes into vapor by _____.', answer: 'evaporation' },
+    { sentence: '6 x 6 = _____.', answer: '36' },
+    { sentence: 'A word with the opposite meaning is an _____.', answer: 'antonym' },
+    { sentence: 'The Earth revolves around the _____.', answer: 'sun' },
+  ],
   5: [
-    { sentence: 'The capital of India is _____.', answer: 'Delhi' },
-    { sentence: 'A dog barks, a cat _____.', answer: 'meows' },
-    { sentence: 'The color of the sky is _____.', answer: 'blue' },
-    { sentence: '2 + 2 = _____.', answer: '4' },
-  ],
-  6: [
-    { sentence: 'The process by which plants make food is called _____.', answer: 'photosynthesis' },
-    { sentence: 'The largest planet in our solar system is _____.', answer: 'Jupiter' },
-    { sentence: 'The opposite of hot is _____.', answer: 'cold' },
-    { sentence: 'The author of "Panchatantra" is _____.', answer: 'Vishnu Sharma' },
-  ],
-  7: [
-    { sentence: 'The chemical symbol for water is _____.', answer: 'H2O' },
-    { sentence: 'The longest river in India is _____.', answer: 'Ganga' },
-    { sentence: 'The square root of 81 is _____.', answer: '9' },
-    { sentence: 'The currency of Japan is _____.', answer: 'Yen' },
-  ],
-  8: [
-    { sentence: 'The process of changing water into vapor is called _____.', answer: 'evaporation' },
-    { sentence: 'The largest continent is _____.', answer: 'Asia' },
-    { sentence: 'The author of "Ramayana" is _____.', answer: 'Valmiki' },
-    { sentence: 'The hardest substance is _____.', answer: 'diamond' },
-  ],
-  9: [
-    { sentence: 'The powerhouse of the cell is _____.', answer: 'mitochondria' },
-    { sentence: 'The value of pi up to two decimal places is _____.', answer: '3.14' },
-    { sentence: 'The largest desert in the world is _____.', answer: 'Sahara' },
-    { sentence: 'The author of "Discovery of India" is _____.', answer: 'Nehru' },
-  ],
-  10: [
-    { sentence: 'The SI unit of force is _____.', answer: 'Newton' },
-    { sentence: 'The process of cell division is called _____.', answer: 'mitosis' },
-    { sentence: 'The capital of Australia is _____.', answer: 'Canberra' },
-    { sentence: 'The author of "Hamlet" is _____.', answer: 'Shakespeare' },
+    { sentence: 'The process of plants making food is _____.', answer: 'photosynthesis' },
+    { sentence: '3/5 means 3 parts out of _____.', answer: '5' },
+    { sentence: 'A group of words with a subject and predicate is a _____.', answer: 'sentence' },
+    { sentence: 'Energy from the sun is called _____ energy.', answer: 'solar' },
   ],
 };
 
 const FillInTheBlanksQuiz: React.FC<FillInTheBlanksQuizProps> = ({ grade }) => {
-  const questions = questionsByGrade[grade] || questionsByGrade[5];
+  const questions = questionsByGrade[grade] || questionsByGrade[1];
   const [current, setCurrent] = useState(0);
   const [score, setScore] = useState(0);
   const [input, setInput] = useState('');

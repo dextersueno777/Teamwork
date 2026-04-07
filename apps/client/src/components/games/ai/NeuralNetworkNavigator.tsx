@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { useAuth } from '../../../contexts/AuthContext';
 import { useProgress } from '../../../contexts/ProgressContext';
 
 interface NeuralNetworkNavigatorProps {
@@ -40,12 +39,12 @@ const generateNeuralNetwork = (grade: number): NeuralNode[] => {
   let nodesPerHiddenLayer = 2;
   let outputNodes = 1;
 
-  if (grade >= 7) {
+  if (grade >= 3) {
     inputNodes = 3;
     nodesPerHiddenLayer = 3;
   }
 
-  if (grade >= 9) {
+  if (grade >= 5) {
     hiddenLayers = 2;
     outputNodes = 2;
   }
@@ -115,12 +114,8 @@ const generateNeuralNetwork = (grade: number): NeuralNode[] => {
 const generateChallenges = (grade: number, network: NeuralNode[]): Challenge[] => {
   const challenges: Challenge[] = [];
 
-  // Determine input and output sizes
-  const inputNodes = network.filter(node => node.id.startsWith('input-')).length;
-  const outputNodes = network.filter(node => node.id.startsWith('output-')).length;
-
-  // Basic challenges for younger students (Class 5-6)
-  if (grade <= 6) {
+  // Basic challenges for grades 1-2
+  if (grade <= 2) {
     challenges.push(
       {
         description: "Make the network recognize when both inputs are 1",
@@ -139,8 +134,8 @@ const generateChallenges = (grade: number, network: NeuralNode[]): Challenge[] =
     );
   }
 
-  // Intermediate challenges for middle grades (Class 7-8)
-  if (grade >= 7 && grade <= 8) {
+  // Intermediate challenges for grades 3-4
+  if (grade >= 3 && grade <= 4) {
     challenges.push(
       {
         description: "Create an AND gate: output 1 only when all inputs are 1",
@@ -159,22 +154,22 @@ const generateChallenges = (grade: number, network: NeuralNode[]): Challenge[] =
     );
   }
 
-  // Advanced challenges for older students (Class 9-10)
-  if (grade >= 9) {
+  // Advanced challenges for grade 5
+  if (grade >= 5) {
     challenges.push(
       {
-        description: "Create an XOR gate: output 1 when exactly one input is 1",
+        description: "Build a network that turns ON only for one specific input pattern",
         inputValues: [0, 1, 0],
         expectedOutput: [1, 0],
         difficulty: 4,
-        hint: "XOR requires both hidden layers. Create paths that activate for single inputs but inhibit for multiple inputs."
+        hint: "Use two hidden layers. Turn on helpful paths and keep extra paths off."
       },
       {
-        description: "Create a pattern detector: output [1,0] for this specific pattern",
+        description: "Create a pattern detector for the input [1,0,1]",
         inputValues: [1, 0, 1],
         expectedOutput: [1, 0],
         difficulty: 5,
-        hint: "Use the first hidden layer to detect parts of the pattern, and the second layer to combine these detections."
+        hint: "Let the first hidden layer catch smaller clues, then combine them in the second hidden layer."
       }
     );
   }
@@ -229,8 +224,7 @@ const NeuralNetworkNavigator: React.FC<NeuralNetworkNavigatorProps> = ({ grade }
   const [timeRemaining, setTimeRemaining] = useState(120); // 2 minutes per challenge
   const [showHint, setShowHint] = useState(false);
   const [hintPenalty, setHintPenalty] = useState(0);
-
-  const { currentUser } = useAuth();
+  const handleSubmitRef = useRef<() => void>(() => {});
   const { recordActivity } = useProgress();
 
   // Initialize network and challenges based on grade
@@ -255,7 +249,7 @@ const NeuralNetworkNavigator: React.FC<NeuralNetworkNavigatorProps> = ({ grade }
       setTimeRemaining(prev => {
         if (prev <= 1) {
           clearInterval(timer);
-          handleSubmit();
+          handleSubmitRef.current();
           return 0;
         }
         return prev - 1;
@@ -327,6 +321,8 @@ const NeuralNetworkNavigator: React.FC<NeuralNetworkNavigatorProps> = ({ grade }
     setShowFeedback(true);
     setTimeRemaining(0);
   };
+
+  handleSubmitRef.current = handleSubmit;
 
   const handleNextChallenge = () => {
     if (currentChallengeIndex < challenges.length - 1) {
@@ -621,9 +617,9 @@ const NeuralNetworkNavigator: React.FC<NeuralNetworkNavigatorProps> = ({ grade }
         <div className="bg-white/5 p-4 rounded-xl mb-6">
           <h3 className="text-white font-semibold mb-3">Instructions</h3>
           <p className="text-gray-300 text-sm">
-            {grade <= 6 ? (
+            {grade <= 2 ? (
               "Click the connection buttons to activate or deactivate connections between nodes. Try to make the output match the expected value."
-            ) : grade <= 8 ? (
+            ) : grade <= 4 ? (
               "Activate connections to create a path from inputs to outputs. Positive weights (green) increase values, negative weights (red) decrease them."
             ) : (
               "Design a neural network by activating specific connections. Consider how multiple layers can work together to solve complex patterns."
@@ -711,7 +707,7 @@ const NeuralNetworkNavigator: React.FC<NeuralNetworkNavigatorProps> = ({ grade }
           </div>
         )}
 
-        {grade >= 9 && !showFeedback && (
+        {grade >= 5 && !showFeedback && (
           <div className="mt-4 p-3 bg-white/5 rounded-lg">
             <p className="text-white text-sm mb-2">Neural Network Concepts:</p>
             <ul className="text-gray-300 text-xs list-disc pl-4">

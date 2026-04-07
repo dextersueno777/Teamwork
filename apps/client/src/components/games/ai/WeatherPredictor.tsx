@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { useAuth } from '../../../contexts/AuthContext';
 import { useProgress } from '../../../contexts/ProgressContext';
 
 interface WeatherPredictorProps {
@@ -108,7 +107,7 @@ const generateTasks = (grade: number): PredictionTask[] => {
   const weatherDataset = generateWeatherDataset();
   const tasks: PredictionTask[] = [];
 
-  // Basic tasks for younger students (Class 5-6)
+  // Basic tasks for grades 1-2
   const basicTasks: PredictionTask[] = [
     // Simple temperature-based prediction
     {
@@ -117,7 +116,7 @@ const generateTasks = (grade: number): PredictionTask[] => {
       options: ['Sunny', 'Snowy'],
       correctAnswer: 'Sunny',
       difficulty: 1,
-      hint: 'Look at the temperature patterns. Higher temperatures usually mean sunny weather.'
+      hint: 'Look at the temperature. Hotter days are often sunny.'
     },
     // Simple humidity-based prediction
     {
@@ -126,11 +125,11 @@ const generateTasks = (grade: number): PredictionTask[] => {
       options: ['Sunny', 'Rainy'],
       correctAnswer: 'Rainy',
       difficulty: 1,
-      hint: 'Check the humidity levels. Higher humidity often leads to rain.'
+      hint: 'Check humidity. When air is very wet, rain is more likely.'
     }
   ];
 
-  // Intermediate tasks for middle grades (Class 7-8)
+  // Intermediate tasks for grades 3-4
   const intermediateTasks: PredictionTask[] = [
     // Two-factor prediction (temperature and humidity)
     {
@@ -139,20 +138,20 @@ const generateTasks = (grade: number): PredictionTask[] => {
       options: ['Sunny', 'Cloudy', 'Rainy'],
       correctAnswer: 'Cloudy',
       difficulty: 2,
-      hint: 'Consider both temperature and humidity together.'
+      hint: 'Use two clues together: temperature and humidity.'
     },
     // Cloud cover and wind speed prediction
     {
-      data: weatherDataset.filter(d => ['Cloudy', 'Windy', 'Rainy'].includes(d.prediction)).slice(0, 9),
+      data: weatherDataset.filter(d => ['Cloudy', 'Rainy', 'Stormy'].includes(d.prediction)).slice(0, 9),
       testCase: { cloudCover: 75, windSpeed: 20 },
-      options: ['Cloudy', 'Windy', 'Rainy'],
+      options: ['Cloudy', 'Rainy', 'Stormy'],
       correctAnswer: 'Rainy',
       difficulty: 3,
-      hint: 'High cloud cover with moderate wind speed often indicates rain.'
+      hint: 'Lots of clouds with medium wind often means rain.'
     }
   ];
 
-  // Advanced tasks for older students (Class 9-10)
+  // Advanced tasks for grade 5
   const advancedTasks: PredictionTask[] = [
     // Multi-factor prediction (3+ variables)
     {
@@ -161,7 +160,7 @@ const generateTasks = (grade: number): PredictionTask[] => {
       options: ['Sunny', 'Cloudy', 'Rainy', 'Stormy'],
       correctAnswer: 'Stormy',
       difficulty: 4,
-      hint: 'Consider all factors: temperature, humidity, pressure, and wind speed.'
+      hint: 'Use all clues together: temperature, humidity, pressure, and wind speed.'
     },
     // Complex prediction with all variables
     {
@@ -170,30 +169,29 @@ const generateTasks = (grade: number): PredictionTask[] => {
       options: ['Sunny', 'Cloudy', 'Rainy', 'Stormy', 'Snowy'],
       correctAnswer: 'Snowy',
       difficulty: 5,
-      hint: 'Look for similar patterns across all weather variables.'
+      hint: 'Find rows that look most similar to all the clues.'
     }
   ];
 
   // Select tasks based on grade level
-  if (grade <= 6) {
-    // For grades 5-6, use only basic tasks
+  if (grade <= 2) {
+    // For grades 1-2, use only basic tasks
     tasks.push(...basicTasks);
-  } else if (grade <= 8) {
-    // For grades 7-8, use basic and intermediate tasks
+  } else if (grade <= 4) {
+    // For grades 3-4, use basic and intermediate tasks
     tasks.push(...basicTasks, ...intermediateTasks);
   } else {
-    // For grades 9-10, use all tasks
+    // For grade 5, use all tasks
     tasks.push(...basicTasks, ...intermediateTasks, ...advancedTasks);
   }
 
   // Further adjust difficulty based on exact grade
   return tasks.filter(task => {
-    if (grade === 5) return task.difficulty <= 1;
-    if (grade === 6) return task.difficulty <= 2;
-    if (grade === 7) return task.difficulty <= 3;
-    if (grade === 8) return task.difficulty <= 3;
-    if (grade === 9) return task.difficulty <= 4;
-    if (grade === 10) return true;
+    if (grade === 1) return task.difficulty <= 1;
+    if (grade === 2) return task.difficulty <= 2;
+    if (grade === 3) return task.difficulty <= 3;
+    if (grade === 4) return task.difficulty <= 3;
+    if (grade === 5) return true;
     return true;
   });
 };
@@ -213,8 +211,7 @@ const WeatherPredictor: React.FC<WeatherPredictorProps> = ({ grade }) => {
   const [timeRemaining, setTimeRemaining] = useState(90); // 1.5 minutes per task
   const [showHint, setShowHint] = useState(false);
   const [hintPenalty, setHintPenalty] = useState(0);
-
-  const { currentUser } = useAuth();
+  const handleSubmitRef = useRef<() => void>(() => {});
   const { recordActivity } = useProgress();
 
   // Initialize tasks based on grade
@@ -233,7 +230,7 @@ const WeatherPredictor: React.FC<WeatherPredictorProps> = ({ grade }) => {
       setTimeRemaining(prev => {
         if (prev <= 1) {
           clearInterval(timer);
-          handleSubmit();
+          handleSubmitRef.current();
           return 0;
         }
         return prev - 1;
@@ -260,6 +257,8 @@ const WeatherPredictor: React.FC<WeatherPredictorProps> = ({ grade }) => {
     setShowFeedback(true);
     setTimeRemaining(0);
   };
+
+  handleSubmitRef.current = handleSubmit;
 
   const handleNextTask = () => {
     if (currentTaskIndex < tasks.length - 1) {
@@ -297,7 +296,7 @@ const WeatherPredictor: React.FC<WeatherPredictorProps> = ({ grade }) => {
 
   // Render data visualization based on grade level
   const renderDataVisualization = (data: WeatherData[]) => {
-    if (grade <= 6) {
+    if (grade <= 2) {
       // Simple table for younger students
       return (
         <div className="overflow-x-auto">
@@ -324,7 +323,7 @@ const WeatherPredictor: React.FC<WeatherPredictorProps> = ({ grade }) => {
           </table>
         </div>
       );
-    } else if (grade <= 8) {
+    } else if (grade <= 4) {
       // More detailed table for middle grades
       return (
         <div className="overflow-x-auto">
@@ -503,7 +502,7 @@ const WeatherPredictor: React.FC<WeatherPredictorProps> = ({ grade }) => {
                   `✗ Incorrect. The correct prediction is ${currentTask.correctAnswer} ${weatherEmojis[currentTask.correctAnswer]}`}
               </p>
               <p className="text-sm text-gray-300">
-                {grade >= 7 && (
+                {grade >= 3 && (
                   selectedOption === currentTask.correctAnswer ?
                     'You correctly identified the weather pattern based on the data!' :
                     'Look for patterns in the data to make better predictions next time.'

@@ -1,6 +1,5 @@
-import React, { useState, useEffect, JSX } from 'react';
+import React, { useState, useEffect, JSX, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { useAuth } from '../../../contexts/AuthContext';
 import { useProgress } from '../../../contexts/ProgressContext';
 
 interface LanguageDetectiveProps {
@@ -429,10 +428,10 @@ const challenges: Challenge[] = [
 
 // Get challenges based on grade level
 const getChallengesForGrade = (grade: number): Challenge[] => {
-  if (grade <= 6) {
+  if (grade <= 2) {
     // Simple challenges for younger students (difficulty 1-2)
     return challenges.filter(challenge => challenge.difficulty <= 2);
-  } else if (grade <= 8) {
+  } else if (grade <= 4) {
     // Medium difficulty challenges (difficulty 1-4)
     return challenges.filter(challenge => challenge.difficulty <= 4);
   } else {
@@ -443,10 +442,10 @@ const getChallengesForGrade = (grade: number): Challenge[] => {
 
 // Get grammar rules based on grade level
 const getGrammarRulesForGrade = (grade: number): GrammarRule[] => {
-  if (grade <= 6) {
+  if (grade <= 2) {
     // Basic rules for younger students (difficulty 1-2)
     return grammarRules.filter(rule => rule.difficulty <= 2);
-  } else if (grade <= 8) {
+  } else if (grade <= 4) {
     // More rules for middle grades (difficulty 1-4)
     return grammarRules.filter(rule => rule.difficulty <= 4);
   } else {
@@ -457,15 +456,15 @@ const getGrammarRulesForGrade = (grade: number): GrammarRule[] => {
 
 // Get number of rounds based on grade
 const getNumberOfRounds = (grade: number): number => {
-  if (grade <= 6) return 5; // Fewer rounds for younger students
-  if (grade <= 8) return 7; // More rounds for middle grades
+  if (grade <= 2) return 5; // Fewer rounds for younger students
+  if (grade <= 4) return 7; // More rounds for middle grades
   return 10; // Most rounds for older students
 };
 
 // Get time per round based on grade
 const getTimePerRound = (grade: number): number => {
-  if (grade <= 6) return 90; // More time for younger students
-  if (grade <= 8) return 75; // Less time for middle grades
+  if (grade <= 2) return 90; // More time for younger students
+  if (grade <= 4) return 75; // Less time for middle grades
   return 60; // Least time for older students
 };
 
@@ -486,8 +485,7 @@ const LanguageDetective: React.FC<LanguageDetectiveProps> = ({ grade }) => {
     hintPenalty: 0,
     showExplanation: false
   });
-
-  const { currentUser } = useAuth();
+  const startNewRoundRef = useRef<() => void>(() => {});
   const { recordActivity } = useProgress();
 
   const startNewRound = () => {
@@ -515,9 +513,11 @@ const LanguageDetective: React.FC<LanguageDetectiveProps> = ({ grade }) => {
     }));
   };
 
+  startNewRoundRef.current = startNewRound;
+
   // Initialize game
   useEffect(() => {
-    startNewRound();
+    startNewRoundRef.current();
   }, []);
 
   // Timer effect
@@ -557,7 +557,6 @@ const LanguageDetective: React.FC<LanguageDetectiveProps> = ({ grade }) => {
     if (!textElement || !textElement.contains(range.commonAncestorContainer)) return;
 
     // Calculate the start and end positions relative to the text content
-    const textContent = gameState.currentChallenge?.text || '';
     const preSelectionRange = range.cloneRange();
     preSelectionRange.selectNodeContents(textElement);
     preSelectionRange.setEnd(range.startContainer, range.startOffset);
@@ -724,10 +723,10 @@ const LanguageDetective: React.FC<LanguageDetectiveProps> = ({ grade }) => {
     // Select a random remaining issue
     const randomIssue = remainingIssues[Math.floor(Math.random() * remainingIssues.length)];
 
-    if (grade <= 6) {
+    if (grade <= 2) {
       // Simple hint for younger students - tell them the type of error
       return `Look for a ${getGrammarRuleName(randomIssue.ruleId)} error.`;
-    } else if (grade <= 8) {
+    } else if (grade <= 4) {
       // More specific hint for middle grades - narrow down the location
       const textParts = gameState.currentChallenge.text.split(' ');
       let wordCount = 0;
@@ -846,7 +845,7 @@ const LanguageDetective: React.FC<LanguageDetectiveProps> = ({ grade }) => {
           <p className="text-green-400 font-semibold">+ {xpEarned} XP earned!</p>
           <p className="text-gray-300 mt-4 text-sm">
             You've learned how to identify and correct grammar issues in text!
-            {grade >= 9 && ' This demonstrates the AI concept of natural language processing and grammar rule systems.'}
+            {grade >= 5 && ' This demonstrates the AI concept of natural language processing and grammar rule systems.'}
           </p>
         </div>
       </motion.div>
@@ -899,7 +898,7 @@ const LanguageDetective: React.FC<LanguageDetectiveProps> = ({ grade }) => {
           </p>
 
           {/* AI Concept Explanation for higher grades */}
-          {grade >= 9 && (
+          {grade >= 5 && (
             <div className="mt-3 text-xs text-gray-400 bg-white/5 p-2 rounded-lg">
               <p>AI Concept: Natural Language Processing (NLP) systems analyze text to identify patterns, grammar rules, and linguistic structures.</p>
             </div>
@@ -941,12 +940,12 @@ const LanguageDetective: React.FC<LanguageDetectiveProps> = ({ grade }) => {
         {!gameState.showFeedback && (
           <div className="p-3 bg-white/5 rounded-lg mb-4">
             <p className="text-white text-sm">
-              {grade <= 6 ? (
+              {grade <= 2 ? (
                 "Select text with grammar mistakes, then click the rule that was broken."
-              ) : grade <= 8 ? (
+              ) : grade <= 4 ? (
                 "Identify grammar issues by selecting the problematic text and choosing the appropriate grammar rule that's being violated."
               ) : (
-                "Analyze the text for grammatical errors, select the problematic portions, and classify them according to the appropriate linguistic rule being violated."
+                "Find grammar mistakes, highlight the text part, and choose the best matching grammar rule."
               )}
             </p>
           </div>
@@ -1044,11 +1043,11 @@ const LanguageDetective: React.FC<LanguageDetectiveProps> = ({ grade }) => {
             </div>
 
             {/* Additional NLP explanation for higher grades */}
-            {grade >= 8 && (
+            {grade >= 4 && (
               <div className="mt-4 p-3 bg-blue-900/20 rounded-lg">
                 <p className="text-xs text-blue-300">
                   <span className="font-bold">AI Connection:</span> Natural Language Processing (NLP) systems use rule-based approaches and machine learning to identify grammar patterns.
-                  {grade >= 9 ? ' Advanced NLP models can detect context-dependent grammar issues and suggest corrections based on statistical patterns learned from vast text corpora.' : ''}
+                  {grade >= 5 ? ' More advanced NLP tools can learn from many examples to suggest better grammar fixes.' : ''}
                 </p>
               </div>
             )}

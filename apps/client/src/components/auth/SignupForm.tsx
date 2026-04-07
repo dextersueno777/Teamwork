@@ -26,8 +26,9 @@ const SignupForm: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const normalizedEmail = formData.email.trim().toLowerCase();
     
-    if (!formData.displayName || !formData.email || !formData.password || !formData.confirmPassword) {
+    if (!formData.displayName || !normalizedEmail || !formData.password || !formData.confirmPassword) {
       toast.error('Please fill in all fields');
       return;
     }
@@ -43,7 +44,7 @@ const SignupForm: React.FC = () => {
     }
 
     try {
-      await signUp(formData.email, formData.password, formData.displayName);
+      await signUp(normalizedEmail, formData.password, formData.displayName);
       toast.success('Account created successfully! Welcome to GameLearn! 🎮');
       navigate('/select-standard');
     } catch (error: any) {

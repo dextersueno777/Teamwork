@@ -25,7 +25,7 @@ function PublicRoute({ children }: { children: React.ReactElement }) {
   }
   if (currentUser) {
     // If user is logged in but hasn't selected a standard, redirect them
-    if (!currentUser.standard) {
+    if (!(currentUser.standard || currentUser.grade)) {
       return <Navigate to="/select-standard" />;
     }
     return <Navigate to="/main" />;
@@ -37,7 +37,7 @@ function RequireStandard({ children }: { children: React.ReactElement }) {
   const { currentUser, loading } = useAuth();
   if (loading) return null;
   if (!currentUser) return <Navigate to="/" />;
-  if (!('standard' in currentUser) || !currentUser.standard) {
+  if (!(currentUser.standard || currentUser.grade)) {
     return <Navigate to="/select-standard" />;
   }
   return children;

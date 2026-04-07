@@ -4,6 +4,7 @@ import { Trophy, User } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { fetchLeaderboard, LeaderboardEntry } from '../../services/apiService';
 import { onLeaderboardUpdate } from '../../services/socketService';
+import { toElementaryStandard } from '../../utils/gradeUtils';
 
 // Using LeaderboardEntry interface from apiService
 
@@ -18,7 +19,8 @@ const Leaderboard: React.FC = () => {
       setIsLoading(true);
       setError(null);
       
-      const response = await fetchLeaderboard(10);
+      const userGrade = toElementaryStandard(currentUser?.grade ?? currentUser?.standard);
+      const response = await fetchLeaderboard(10, userGrade);
       
       if (response.success && Array.isArray(response.leaderboard)) {
         setLeaderboard(response.leaderboard);
@@ -51,7 +53,7 @@ const Leaderboard: React.FC = () => {
     return () => {
       unsubscribe();
     };
-  }, []);
+  }, [currentUser]);
   
   // Function to refresh leaderboard manually
   const handleRefresh = () => {

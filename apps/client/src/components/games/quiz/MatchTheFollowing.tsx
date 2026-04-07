@@ -6,46 +6,39 @@ interface MatchTheFollowingProps {
 }
 
 const pairsByGrade: Record<number, { left: string[]; right: string[]; answer: number[] }[]> = {
-  5: [
+  1: [
     {
-      left: ['Dog', 'Cat', 'Cow', 'Horse'],
-      right: ['Meows', 'Neighs', 'Barks', 'Moos'],
-      answer: [2, 0, 3, 1], // Dog->Barks, Cat->Meows, Cow->Moos, Horse->Neighs
+      left: ['Dog', 'Cat', 'Duck', 'Cow'],
+      right: ['Meows', 'Moo', 'Quacks', 'Barks'],
+      answer: [3, 0, 2, 1],
     },
   ],
-  6: [
+  2: [
     {
-      left: ['Sun', 'Moon', 'Earth', 'Mars'],
-      right: ['Red Planet', 'Satellite', 'Star', 'Planet'],
+      left: ['Circle', 'Triangle', 'Square', 'Rectangle'],
+      right: ['4 sides', '3 sides', 'No sides', '4 equal sides'],
       answer: [2, 1, 3, 0],
     },
   ],
-  7: [
+  3: [
     {
-      left: ['Newton', 'Einstein', 'Curie', 'Galileo'],
-      right: ['Radioactivity', 'Relativity', 'Gravity', 'Telescope'],
-      answer: [2, 1, 0, 3],
+      left: ['Evaporation', 'Condensation', 'Melting', 'Freezing'],
+      right: ['Gas to liquid', 'Solid to liquid', 'Liquid to gas', 'Liquid to solid'],
+      answer: [2, 0, 1, 3],
     },
   ],
-  8: [
+  4: [
     {
-      left: ['Asia', 'Africa', 'Europe', 'Australia'],
-      right: ['Kangaroo', 'Pyramids', 'Eiffel Tower', 'Great Wall'],
-      answer: [3, 1, 2, 0],
+      left: ['Noun', 'Verb', 'Adjective', 'Adverb'],
+      right: ['Describes an action', 'Describes a noun', 'Naming word', 'Action word'],
+      answer: [2, 3, 1, 0],
     },
   ],
-  9: [
+  5: [
     {
-      left: ['Hydrogen', 'Oxygen', 'Carbon', 'Nitrogen'],
-      right: ['O2', 'CO2', 'N2', 'H2'],
-      answer: [3, 0, 1, 2],
-    },
-  ],
-  10: [
-    {
-      left: ['Shakespeare', 'Newton', 'Darwin', 'Curie'],
-      right: ['Evolution', 'Gravity', 'Radioactivity', 'Hamlet'],
-      answer: [3, 1, 0, 2],
+      left: ['Producer', 'Consumer', 'Herbivore', 'Carnivore'],
+      right: ['Eats plants only', 'Eats other animals', 'Makes own food', 'Depends on other organisms'],
+      answer: [2, 3, 0, 1],
     },
   ],
 };
@@ -53,7 +46,7 @@ const pairsByGrade: Record<number, { left: string[]; right: string[]; answer: nu
 const shuffle = (arr: string[]) => arr.map((a) => [Math.random(), a] as [number, string]).sort((a, b) => a[0] - b[0]).map((a) => a[1]);
 
 const MatchTheFollowing: React.FC<MatchTheFollowingProps> = ({ grade }) => {
-  const pairs = pairsByGrade[grade] || pairsByGrade[5];
+  const pairs = pairsByGrade[grade] || pairsByGrade[1];
   const [current, setCurrent] = useState(0);
   const [score, setScore] = useState(0);
   const [selected, setSelected] = useState<(number | null)[]>([null, null, null, null]);

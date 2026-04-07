@@ -24,14 +24,15 @@ const LoginForm: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const normalizedEmail = formData.email.trim().toLowerCase();
     
-    if (!formData.email || !formData.password) {
+    if (!normalizedEmail || !formData.password) {
       toast.error('Please fill in all fields');
       return;
     }
 
     try {
-      await signIn(formData.email, formData.password);
+      await signIn(normalizedEmail, formData.password);
       toast.success('Welcome back! 🎉');
       navigate('/select-standard');
     } catch (error: any) {

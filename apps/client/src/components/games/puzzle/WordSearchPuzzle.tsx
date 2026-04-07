@@ -6,7 +6,7 @@ interface WordSearchPuzzleProps {
 }
 
 const wordsByGrade: Record<number, { grid: string[][]; words: string[] }> = {
-  5: {
+  1: {
     grid: [
       ['C', 'A', 'T', 'D'],
       ['O', 'G', 'B', 'I'],
@@ -15,7 +15,7 @@ const wordsByGrade: Record<number, { grid: string[][]; words: string[] }> = {
     ],
     words: ['CAT', 'DOG', 'PIG'],
   },
-  6: {
+  2: {
     grid: [
       ['S', 'U', 'N', 'M'],
       ['O', 'O', 'N', 'A'],
@@ -24,46 +24,37 @@ const wordsByGrade: Record<number, { grid: string[][]; words: string[] }> = {
     ],
     words: ['SUN', 'MOON', 'EARTH', 'MARS'],
   },
-  7: {
+  3: {
     grid: [
-      ['A', 'T', 'O', 'M'],
-      ['M', 'O', 'L', 'E'],
-      ['C', 'E', 'L', 'L'],
-      ['G', 'E', 'N', 'E'],
+      ['R', 'O', 'O', 'T'],
+      ['L', 'E', 'A', 'F'],
+      ['S', 'T', 'E', 'M'],
+      ['S', 'E', 'E', 'D'],
     ],
-    words: ['ATOM', 'CELL', 'GENE'],
+    words: ['ROOT', 'LEAF', 'STEM', 'SEED'],
   },
-  8: {
+  4: {
     grid: [
-      ['A', 'S', 'I', 'A'],
-      ['E', 'U', 'R', 'O'],
-      ['A', 'F', 'R', 'I'],
-      ['C', 'A', 'U', 'S'],
+      ['M', 'A', 'T', 'H'],
+      ['G', 'R', 'A', 'M'],
+      ['S', 'C', 'I', 'E'],
+      ['A', 'R', 'T', 'S'],
     ],
-    words: ['ASIA', 'EURO', 'AFRI'],
+    words: ['MATH', 'GRAM', 'SCIE', 'ARTS'],
   },
-  9: {
+  5: {
     grid: [
-      ['C', 'E', 'L', 'L'],
-      ['B', 'O', 'N', 'E'],
-      ['T', 'I', 'S', 'S'],
-      ['U', 'E', 'S', 'K'],
+      ['F', 'R', 'A', 'C'],
+      ['T', 'I', 'O', 'N'],
+      ['E', 'N', 'E', 'R'],
+      ['G', 'Y', 'H', '2'],
     ],
-    words: ['CELL', 'BONE', 'TISSUE'],
-  },
-  10: {
-    grid: [
-      ['F', 'O', 'R', 'C'],
-      ['E', 'E', 'N', 'E'],
-      ['R', 'G', 'Y', 'S'],
-      ['I', 'T', 'Y', 'A'],
-    ],
-    words: ['FORCE', 'ENERGY', 'GRAVITY'],
+    words: ['FRAC', 'TION', 'ENER', 'GY'],
   },
 };
 
 const WordSearchPuzzle: React.FC<WordSearchPuzzleProps> = ({ grade }) => {
-  const puzzle = wordsByGrade[grade] || wordsByGrade[5];
+  const puzzle = wordsByGrade[grade] || wordsByGrade[1];
   const [found, setFound] = useState<string[]>([]);
   const [input, setInput] = useState('');
   const [showFeedback, setShowFeedback] = useState(false);

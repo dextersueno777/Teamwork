@@ -7,16 +7,15 @@ interface CrosswordPuzzleProps {
 
 // For demo: Each grade has a single word to fill horizontally
 const puzzlesByGrade: Record<number, { word: string; clue: string }> = {
-  5: { word: 'DOG', clue: 'A common pet that barks' },
-  6: { word: 'MOON', clue: 'Earth\'s natural satellite' },
-  7: { word: 'ATOM', clue: 'Smallest unit of matter' },
-  8: { word: 'ASIA', clue: 'Largest continent' },
-  9: { word: 'CELL', clue: 'Basic unit of life' },
-  10: { word: 'FORCE', clue: 'Push or pull on an object' },
+  1: { word: 'CAT', clue: 'A pet that says meow' },
+  2: { word: 'RAIN', clue: 'Water that falls from clouds' },
+  3: { word: 'PLANT', clue: 'A living thing that grows in soil' },
+  4: { word: 'EARTH', clue: 'The planet we live on' },
+  5: { word: 'FRACTION', clue: 'A number that represents part of a whole' },
 };
 
 const CrosswordPuzzle: React.FC<CrosswordPuzzleProps> = ({ grade }) => {
-  const puzzle = puzzlesByGrade[grade] || puzzlesByGrade[5];
+  const puzzle = puzzlesByGrade[grade] || puzzlesByGrade[1];
   const [input, setInput] = useState(Array(puzzle.word.length).fill(''));
   const [showFeedback, setShowFeedback] = useState(false);
   const [correct, setCorrect] = useState(false);

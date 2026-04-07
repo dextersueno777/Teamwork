@@ -7,7 +7,7 @@ interface SudokuPuzzleProps {
 
 // For demo: Each grade has a simple 4x4 sudoku puzzle
 const puzzlesByGrade: Record<number, { puzzle: number[][]; solution: number[][] }> = {
-  5: {
+  1: {
     puzzle: [
       [1, 0, 0, 4],
       [0, 0, 2, 0],
@@ -21,7 +21,7 @@ const puzzlesByGrade: Record<number, { puzzle: number[][]; solution: number[][] 
       [2, 1, 4, 3],
     ],
   },
-  6: {
+  2: {
     puzzle: [
       [0, 2, 0, 1],
       [1, 0, 0, 0],
@@ -31,11 +31,11 @@ const puzzlesByGrade: Record<number, { puzzle: number[][]; solution: number[][] 
     solution: [
       [3, 2, 4, 1],
       [1, 4, 2, 3],
-      [2, 3, 1, 2],
+      [2, 3, 1, 4],
       [4, 1, 3, 2],
     ],
   },
-  7: {
+  3: {
     puzzle: [
       [0, 0, 3, 0],
       [2, 0, 0, 4],
@@ -49,12 +49,12 @@ const puzzlesByGrade: Record<number, { puzzle: number[][]; solution: number[][] 
       [1, 4, 2, 3],
     ],
   },
-  8: {
+  4: {
     puzzle: [
-      [1, 0, 0, 0],
+      [0, 0, 0, 4],
       [0, 0, 2, 0],
       [0, 3, 0, 0],
-      [0, 0, 0, 4],
+      [2, 0, 0, 0],
     ],
     solution: [
       [1, 2, 3, 4],
@@ -63,38 +63,24 @@ const puzzlesByGrade: Record<number, { puzzle: number[][]; solution: number[][] 
       [2, 1, 4, 3],
     ],
   },
-  9: {
+  5: {
     puzzle: [
-      [0, 0, 0, 1],
-      [0, 2, 0, 0],
-      [3, 0, 0, 0],
-      [0, 0, 4, 0],
+      [0, 1, 0, 0],
+      [0, 0, 2, 0],
+      [0, 3, 0, 0],
+      [4, 0, 0, 0],
     ],
     solution: [
       [2, 3, 4, 1],
       [1, 2, 3, 4],
       [3, 4, 1, 2],
-      [4, 1, 4, 3],
-    ],
-  },
-  10: {
-    puzzle: [
-      [0, 1, 0, 0],
-      [0, 0, 2, 0],
-      [0, 3, 0, 0],
-      [4, 0, 0, 1],
-    ],
-    solution: [
-      [2, 1, 3, 4],
-      [3, 4, 2, 1],
-      [1, 3, 4, 2],
-      [4, 2, 1, 3],
+      [4, 1, 2, 3],
     ],
   },
 };
 
 const SudokuPuzzle: React.FC<SudokuPuzzleProps> = ({ grade }) => {
-  const puzzle = puzzlesByGrade[grade] || puzzlesByGrade[5];
+  const puzzle = puzzlesByGrade[grade] || puzzlesByGrade[1];
   const [grid, setGrid] = useState(puzzle.puzzle.map(row => [...row]));
   const [showFeedback, setShowFeedback] = useState(false);
   const [correct, setCorrect] = useState(false);

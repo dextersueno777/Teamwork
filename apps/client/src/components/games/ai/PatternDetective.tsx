@@ -139,25 +139,24 @@ const generatePatterns = (grade: number): Pattern[] => {
     // Select patterns based on grade level
     let availablePatterns: Pattern[] = [];
 
-    if (grade <= 6) {
-        // For grades 5-6, use only basic patterns
+    if (grade <= 2) {
+        // For grades 1-2, use only basic patterns
         availablePatterns = basicPatterns;
-    } else if (grade <= 8) {
-        // For grades 7-8, use basic and intermediate patterns
+    } else if (grade <= 4) {
+        // For grades 3-4, use basic and intermediate patterns
         availablePatterns = [...basicPatterns, ...intermediatePatterns];
     } else {
-        // For grades 9-10, use all patterns
+        // For grade 5, use all patterns
         availablePatterns = [...basicPatterns, ...intermediatePatterns, ...advancedPatterns];
     }
 
     // Further adjust difficulty based on exact grade
     return availablePatterns.filter(pattern => {
-        if (grade === 5) return pattern.difficulty <= 2;
-        if (grade === 6) return pattern.difficulty <= 3;
-        if (grade === 7) return pattern.difficulty <= 3;
-        if (grade === 8) return pattern.difficulty <= 4;
-        if (grade === 9) return pattern.difficulty <= 5;
-        if (grade === 10) return pattern.difficulty <= 5;
+        if (grade === 1) return pattern.difficulty <= 2;
+        if (grade === 2) return pattern.difficulty <= 3;
+        if (grade === 3) return pattern.difficulty <= 3;
+        if (grade === 4) return pattern.difficulty <= 4;
+        if (grade === 5) return pattern.difficulty <= 5;
         return true;
     });
 };
@@ -206,7 +205,7 @@ const PatternDetective: React.FC<PatternDetectiveProps> = ({ grade }) => {
 
         // Shuffle options
         return optionsArray.sort(() => 0.5 - Math.random());
-    }, [currentPattern, currentPatternIndex]); // Regenerate only when pattern changes
+    }, [currentPattern]); // Regenerate only when pattern changes
     
     // Define handleSubmit after currentPattern and options are available
     const handleSubmit = useCallback(() => {

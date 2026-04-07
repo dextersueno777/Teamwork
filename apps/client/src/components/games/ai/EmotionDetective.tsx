@@ -1,6 +1,5 @@
-import React, { useState, useEffect, JSX } from 'react';
+import React, { useState, useEffect, JSX, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { useAuth } from '../../../contexts/AuthContext';
 import { useProgress } from '../../../contexts/ProgressContext';
 
 interface EmotionDetectiveProps {
@@ -34,7 +33,7 @@ const emotionEmojis: Record<string, string> = {
 
 // Generate text samples based on grade level
 const generateTextSamples = (grade: number): TextSample[] => {
-  // Basic samples for younger students (Class 5-6)
+  // Basic samples for grades 1-2
   const basicSamples: TextSample[] = [
     {
       text: "I got a new puppy today! I can't wait to play with him.",
@@ -68,71 +67,71 @@ const generateTextSamples = (grade: number): TextSample[] => {
     }
   ];
 
-  // Intermediate samples for middle grades (Class 7-8)
+  // Intermediate samples for grades 3-4
   const intermediateSamples: TextSample[] = [
     {
-      text: "I studied really hard for the test and got the highest score in class.",
+      text: "I practiced reading every day and now I can finish a whole story by myself.",
       emotion: "Proud",
       difficulty: 3,
-      context: "School achievement"
+      context: "School progress"
     },
     {
-      text: "We practiced for weeks, but we still lost the championship game in the last minute.",
+      text: "Our team practiced a lot, but we still lost the game today.",
       emotion: "Disappointed",
       difficulty: 3,
-      context: "Sports competition"
+      context: "Sports"
     },
     {
-      text: "My grandmother sent me a care package with all my favorite snacks when I was feeling homesick.",
+      text: "My neighbor helped me find my lost notebook and walked me home.",
       emotion: "Grateful",
       difficulty: 3,
-      context: "Family relationship"
+      context: "Community"
     },
     {
       text: "Everyone was talking about the party I wasn't invited to. They all seemed to have so much fun.",
       emotion: "Jealous",
       difficulty: 3,
-      context: "Social situation"
+      context: "Friend group"
     },
     {
-      text: "Even though I didn't make the team this year, I'm going to practice more and try again next season.",
+      text: "I did not get selected for the school play, but I will practice and try again next time.",
       emotion: "Hopeful",
       difficulty: 4,
-      context: "Personal challenge"
+      context: "Personal growth"
     }
   ];
 
-  // Advanced samples for older students (Class 9-10)
+  // Advanced samples for grade 5
   const advancedSamples: TextSample[] = [
     {
-      text: "As the deadline for college applications approaches, I find myself constantly checking my email and second-guessing my essay choices.",
+      text: "Our science fair is tomorrow, and I keep checking my model because I want it to work well.",
       emotion: "Anxious",
       difficulty: 4,
-      context: "Academic pressure"
+      context: "School event"
     },
     {
-      text: "I've been scrolling through social media for hours, but nothing seems interesting anymore. I wish there was something new to do.",
+      text: "It has been raining all day, and I have finished all my games and books.",
       emotion: "Bored",
       difficulty: 4,
-      context: "Digital fatigue"
+      context: "Indoor day"
     },
     {
-      text: "Despite the challenges we faced during the project, our team managed to deliver an innovative solution that exceeded the client's expectations.",
+      text: "Our group project was hard, but we worked together and finished a model we are proud of.",
       emotion: "Proud",
       difficulty: 5,
-      context: "Professional achievement"
+      context: "Teamwork"
     },
     {
-      text: "The news about climate change makes me wonder what kind of world we're leaving for future generations, but the recent innovations in renewable energy give me some optimism.",
+      text: "The river near our town was dirty, but our class planted trees and cleaned the area.",
       emotion: "Hopeful",
       difficulty: 5,
-      context: "Environmental concerns"
+      context: "Environment"
     },
     {
-      text: "After months of preparation and anticipation, the event was canceled at the last minute due to circumstances beyond our control.",
+      text: "After preparing for the picnic all week, it got canceled because of heavy rain.",
       emotion: "Disappointed",
       difficulty: 5,
-      context: "Event planning"
+      context: "School plans"
     }
   ];
 
@@ -161,28 +160,27 @@ const generateTextSamples = (grade: number): TextSample[] => {
   // Select samples based on grade level
   let availableSamples: TextSample[] = [];
 
-  if (grade <= 6) {
-    // For grades 5-6, use only basic samples
+  if (grade <= 2) {
+    // For grades 1-2, use only basic samples
     availableSamples = basicSamples;
-  } else if (grade <= 8) {
-    // For grades 7-8, use basic and intermediate samples
+  } else if (grade <= 4) {
+    // For grades 3-4, use basic and intermediate samples
     availableSamples = [...basicSamples, ...intermediateSamples];
   } else {
-    // For grades 9-10, use all samples including mixed emotions
+    // For grade 5, use all samples including mixed emotions
     availableSamples = [...basicSamples, ...intermediateSamples, ...advancedSamples];
-    if (grade === 10) {
+    if (grade === 5) {
       availableSamples = [...availableSamples, ...mixedEmotionSamples];
     }
   }
 
   // Further adjust difficulty based on exact grade
   return availableSamples.filter(sample => {
-    if (grade === 5) return sample.difficulty <= 2;
-    if (grade === 6) return sample.difficulty <= 3;
-    if (grade === 7) return sample.difficulty <= 3;
-    if (grade === 8) return sample.difficulty <= 4;
-    if (grade === 9) return sample.difficulty <= 5;
-    if (grade === 10) return sample.difficulty <= 5;
+    if (grade === 1) return sample.difficulty <= 2;
+    if (grade === 2) return sample.difficulty <= 3;
+    if (grade === 3) return sample.difficulty <= 3;
+    if (grade === 4) return sample.difficulty <= 4;
+    if (grade === 5) return sample.difficulty <= 5;
     return true;
   });
 };
@@ -193,9 +191,9 @@ const getAvailableEmotions = (grade: number): string[] => {
   const intermediateEmotions = ['Proud', 'Disappointed', 'Grateful', 'Jealous', 'Hopeful'];
   const advancedEmotions = ['Anxious', 'Bored', 'Confused'];
 
-  if (grade <= 6) {
+  if (grade <= 2) {
     return basicEmotions;
-  } else if (grade <= 8) {
+  } else if (grade <= 4) {
     return [...basicEmotions, ...intermediateEmotions];
   } else {
     return [...basicEmotions, ...intermediateEmotions, ...advancedEmotions];
@@ -215,8 +213,7 @@ const EmotionDetective: React.FC<EmotionDetectiveProps> = ({ grade }) => {
   const [hintPenalty, setHintPenalty] = useState(0);
   const [multipleEmotions, setMultipleEmotions] = useState<string[]>([]);
   const [isMultipleSelection, setIsMultipleSelection] = useState(false);
-
-  const { currentUser } = useAuth();
+  const handleSubmitRef = useRef<() => void>(() => {});
   const { recordActivity } = useProgress();
 
   // Initialize samples and emotions based on grade
@@ -229,8 +226,8 @@ const EmotionDetective: React.FC<EmotionDetectiveProps> = ({ grade }) => {
     // Set available emotions
     setAvailableEmotions(getAvailableEmotions(grade));
 
-    // For grade 10, enable multiple emotion selection for mixed emotion samples
-    setIsMultipleSelection(grade === 10);
+    // For grade 5, enable multiple emotion selection for mixed emotion samples
+    setIsMultipleSelection(grade === 5);
   }, [grade]);
 
   // Timer effect
@@ -241,7 +238,7 @@ const EmotionDetective: React.FC<EmotionDetectiveProps> = ({ grade }) => {
       setTimeRemaining(prev => {
         if (prev <= 1) {
           clearInterval(timer);
-          handleSubmit();
+          handleSubmitRef.current();
           return 0;
         }
         return prev - 1;
@@ -255,7 +252,7 @@ const EmotionDetective: React.FC<EmotionDetectiveProps> = ({ grade }) => {
 
   const handleEmotionSelect = (emotion: string) => {
     if (isMultipleSelection && currentSample.emotion === 'Mixed') {
-      // For multiple selection (grade 10)
+      // For multiple selection (grade 5)
       if (multipleEmotions.includes(emotion)) {
         setMultipleEmotions(multipleEmotions.filter(e => e !== emotion));
       } else if (multipleEmotions.length < 2) {
@@ -305,6 +302,8 @@ const EmotionDetective: React.FC<EmotionDetectiveProps> = ({ grade }) => {
     setShowFeedback(true);
     setTimeRemaining(0);
   };
+
+  handleSubmitRef.current = handleSubmit;
 
   const handleNextSample = () => {
     if (currentSampleIndex < samples.length - 1) {
@@ -383,7 +382,7 @@ const EmotionDetective: React.FC<EmotionDetectiveProps> = ({ grade }) => {
 
   // Highlight emotional words in text (for higher grades)
   const highlightEmotionalWords = (text: string): JSX.Element => {
-    if (grade <= 6 || !showFeedback) return <span>{text}</span>;
+    if (grade <= 2 || !showFeedback) return <span>{text}</span>;
 
     // This is a simplified version - in a real app, you'd use NLP to identify emotional words
     const emotionalWords = [
@@ -509,7 +508,7 @@ const EmotionDetective: React.FC<EmotionDetectiveProps> = ({ grade }) => {
           </div>
         </div>
 
-        {currentSample.context && grade >= 7 && (
+        {currentSample.context && grade >= 3 && (
           <div className="bg-white/5 p-3 rounded-lg mb-4">
             <p className="text-gray-300 text-sm">Context: {currentSample.context}</p>
           </div>
@@ -517,7 +516,7 @@ const EmotionDetective: React.FC<EmotionDetectiveProps> = ({ grade }) => {
 
         <div className="bg-white/10 p-6 rounded-xl mb-6">
           <p className="text-white text-lg">
-            {showFeedback && grade >= 7
+            {showFeedback && grade >= 3
               ? highlightEmotionalWords(currentSample.text)
               : currentSample.text}
           </p>
@@ -574,7 +573,7 @@ const EmotionDetective: React.FC<EmotionDetectiveProps> = ({ grade }) => {
                       ? '✓ Correct detection!'
                       : `✗ Incorrect. The emotion is ${currentSample.emotion} ${emotionEmojis[currentSample.emotion]}`}
                   </p>
-                  {grade >= 8 && (
+                  {grade >= 4 && (
                     <p className="text-sm text-gray-300">
                       {selectedEmotion === currentSample.emotion
                         ? 'You correctly identified the emotional tone of the text!'

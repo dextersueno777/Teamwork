@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Star, Clock, Target } from 'lucide-react';
+import { Star, Clock, Target, Lock } from 'lucide-react';
 import MultipleChoiceQuiz from '../games/quiz/MultipleChoiceQuiz';
 import TrueFalseQuiz from '../games/quiz/TrueFalseQuiz';
 import FillInTheBlanksQuiz from '../games/quiz/FillInTheBlanksQuiz';
@@ -20,216 +20,152 @@ import AnimalHabitatMatcher from '../games/ai/AnimalHabitatMatcher';
 import ChemicalReactionPredictor from '../games/ai/ChemicalReactionPredictor';
 import LanguageDetective from '../games/ai/LanguageDetective';
 import { useAuth } from '../../contexts/AuthContext';
+import { toElementaryStandard } from '../../utils/gradeUtils';
+import { gameCatalog, GameCatalogEntry } from '../../config/gameCatalog';
+import { canAccessGame, getAccessMode } from '../../utils/gradeAccess';
+import { startGameSession } from '../../services/apiService';
+
+type GameCategoryFilter = 'all' | 'quiz' | 'puzzle' | 'ai';
+
+interface GameCard {
+  id: number;
+  title: string;
+  description: string;
+  difficulty: string;
+  duration: string;
+  category: string;
+  cognitiveSkill: string;
+  icon: string;
+  color: string;
+  minStandard: number;
+  maxStandard: number;
+  component: React.ReactElement;
+}
+
+const categoryMap: Record<GameCategoryFilter, GameCatalogEntry['category'] | 'all'> = {
+  all: 'all',
+  quiz: 'quiz',
+  puzzle: 'puzzle',
+  ai: 'ai',
+};
 
 const GameGrid: React.FC = () => {
   const [activeGame, setActiveGame] = useState<string | null>(null);
-  const [categoryFilter, setCategoryFilter] = useState<'all' | 'quiz' | 'puzzle' | 'ai'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<GameCategoryFilter>('all');
+  const [accessMessage, setAccessMessage] = useState<string | null>(null);
   const { currentUser } = useAuth();
-  const grade = currentUser?.standard || 5;
-
-  // Group games by category for better organization
-  const quizGames = [
-    {
-      id: 1,
-      title: 'Multiple Choice Quiz',
-      description: 'Test your knowledge with multiple choice questions',
-      difficulty: 'Easy',
-      duration: '10 min',
-      category: 'Mathematics',
-      icon: '🔢',
-      color: 'from-blue-500 to-cyan-500',
-      component: <MultipleChoiceQuiz grade={grade} />,
-    },
-    {
-      id: 2,
-      title: 'True/False Quiz',
-      description: 'Decide if the statements are true or false',
-      difficulty: 'Easy',
-      duration: '8 min',
-      category: 'Science',
-      icon: '🧪',
-      color: 'from-green-500 to-emerald-500',
-      component: <TrueFalseQuiz grade={grade} />,
-    },
-    {
-      id: 3,
-      title: 'Fill in the Blanks',
-      description: 'Complete the sentences with the correct words',
-      difficulty: 'Medium',
-      duration: '12 min',
-      category: 'Language',
-      icon: '📚',
-      color: 'from-purple-500 to-pink-500',
-      component: <FillInTheBlanksQuiz grade={grade} />,
-    },
-    {
-      id: 4,
-      title: 'Match the Following',
-      description: 'Match items from two columns',
-      difficulty: 'Medium',
-      duration: '10 min',
-      category: 'History',
-      icon: '🏛️',
-      color: 'from-orange-500 to-red-500',
-      component: <MatchTheFollowing grade={grade} />,
-    },
-  ];
-
-  const puzzleGames = [
-    {
-      id: 5,
-      title: 'Crossword Puzzle',
-      description: 'Solve the crossword using clues',
-      difficulty: 'Medium',
-      duration: '15 min',
-      category: 'Geography',
-      icon: '🌍',
-      color: 'from-teal-500 to-blue-500',
-      component: <CrosswordPuzzle grade={grade} />,
-    },
-    {
-      id: 6,
-      title: 'Sudoku Puzzle',
-      description: 'Fill the grid with numbers',
-      difficulty: 'Hard',
-      duration: '20 min',
-      category: 'Logic',
-      icon: '🧩',
-      color: 'from-indigo-500 to-purple-500',
-      component: <SudokuPuzzle grade={grade} />,
-    },
-    {
-      id: 7,
-      title: 'Word Search',
-      description: 'Find hidden words in the grid',
-      difficulty: 'Medium',
-      duration: '15 min',
-      category: 'Vocabulary',
-      icon: '🔤',
-      color: 'from-pink-500 to-yellow-500',
-      component: <WordSearchPuzzle grade={grade} />,
-    },
-    {
-      id: 8,
-      title: 'Jigsaw Puzzle',
-      description: 'Arrange pieces to complete the picture',
-      difficulty: 'Easy',
-      duration: '10 min',
-      category: 'Puzzle',
-      icon: '🧩',
-      color: 'from-yellow-400 to-orange-500',
-      component: <JigsawPuzzle grade={grade} />,
-    },
-  ];
-
-  const aiGames = [
-    {
-      id: 9,
-      title: 'Pattern Detective',
-      description: 'Identify patterns and predict the next elements',
-      difficulty: 'Adaptive',
-      duration: '10 min',
-      category: 'AI: Pattern Recognition',
-      icon: '🔍',
-      color: 'from-purple-600 to-indigo-600',
-      component: <PatternDetective grade={grade} />,
-    },
-    {
-      id: 10,
-      title: 'Fruit Classifier',
-      description: 'Classify fruits based on their features',
-      difficulty: 'Adaptive',
-      duration: '8 min',
-      category: 'AI: Classification',
-      icon: '🍎',
-      color: 'from-red-500 to-yellow-500',
-      component: <FruitClassifier grade={grade} />,
-    },
-    {
-      id: 11,
-      title: 'Weather Predictor',
-      description: 'Analyze data to predict weather patterns',
-      difficulty: 'Adaptive',
-      duration: '12 min',
-      category: 'AI: Prediction',
-      icon: '☁️',
-      color: 'from-blue-400 to-cyan-300',
-      component: <WeatherPredictor grade={grade} />,
-    },
-    {
-      id: 12,
-      title: 'Word Predictor',
-      description: 'Predict the next word in a sentence',
-      difficulty: 'Adaptive',
-      duration: '10 min',
-      category: 'AI: NLP',
-      icon: '📝',
-      color: 'from-green-500 to-teal-400',
-      component: <WordPredictor grade={grade} />,
-    },
-    {
-      id: 13,
-      title: 'Emotion Detective',
-      description: 'Identify emotions in text passages',
-      difficulty: 'Adaptive',
-      duration: '15 min',
-      category: 'AI: Sentiment Analysis',
-      icon: '😊',
-      color: 'from-yellow-400 to-orange-500',
-      component: <EmotionDetective grade={grade} />,
-    },
-    {
-      id: 14,
-      title: 'Neural Network Navigator',
-      description: 'Build and train simple neural networks',
-      difficulty: 'Adaptive',
-      duration: '20 min',
-      category: 'AI: Deep Learning',
-      icon: '🧠',
-      color: 'from-purple-500 to-pink-500',
-      component: <NeuralNetworkNavigator grade={grade} />,
-    },
-    {
-      id: 15,
-      title: 'Animal Habitat Matcher',
-      description: 'Match animals to their habitats using features',
-      difficulty: 'Adaptive',
-      duration: '12 min',
-      category: 'AI: Feature Matching',
-      icon: '🦁',
-      color: 'from-green-600 to-yellow-500',
-      component: <AnimalHabitatMatcher grade={grade} />,
-    },
-    {
-      id: 16,
-      title: 'Chemical Reaction Predictor',
-      description: 'Predict products of chemical reactions',
-      difficulty: 'Adaptive',
-      duration: '15 min',
-      category: 'AI: Rule-Based Systems',
-      icon: '⚗️',
-      color: 'from-blue-600 to-purple-600',
-      component: <ChemicalReactionPredictor grade={grade} />,
-    },
-    {
-      id: 17,
-      title: 'Language Detective',
-      description: 'Identify and fix grammar issues in text',
-      difficulty: 'Adaptive',
-      duration: '15 min',
-      category: 'AI: NLP Grammar',
-      icon: '🔎',
-      color: 'from-indigo-500 to-blue-500',
-      component: <LanguageDetective grade={grade} />,
-    },
-  ];
-
-  // Combine all game categories
-  const games = [...quizGames, ...puzzleGames, ...aiGames];
-
-  const handleGameClick = (game: typeof games[0]) => {
-    setActiveGame(game.title);
+  const selectedStandard = toElementaryStandard(currentUser?.grade ?? currentUser?.standard);
+  const accessUser = {
+    grade: selectedStandard,
+    unlockedGrades: currentUser?.unlockedGrades || []
   };
+
+  const gameComponentMap: Record<number, React.ReactElement> = {
+    1: <MultipleChoiceQuiz grade={selectedStandard} />,
+    2: <TrueFalseQuiz grade={selectedStandard} />,
+    3: <FillInTheBlanksQuiz grade={selectedStandard} />,
+    4: <MatchTheFollowing grade={selectedStandard} />,
+    5: <CrosswordPuzzle grade={selectedStandard} />,
+    6: <SudokuPuzzle grade={selectedStandard} />,
+    7: <WordSearchPuzzle grade={selectedStandard} />,
+    8: <JigsawPuzzle grade={selectedStandard} />,
+    9: <PatternDetective grade={selectedStandard} />,
+    10: <FruitClassifier grade={selectedStandard} />,
+    11: <WeatherPredictor grade={selectedStandard} />,
+    12: <WordPredictor grade={selectedStandard} />,
+    13: <EmotionDetective grade={selectedStandard} />,
+    14: <NeuralNetworkNavigator grade={selectedStandard} />,
+    15: <AnimalHabitatMatcher grade={selectedStandard} />,
+    16: <ChemicalReactionPredictor grade={selectedStandard} />,
+    17: <LanguageDetective grade={selectedStandard} />,
+  };
+
+  const games: GameCard[] = gameCatalog
+    .map((entry) => ({
+      id: entry.id,
+      title: entry.title,
+      description: entry.description,
+      difficulty: entry.difficulty,
+      duration: entry.duration,
+      category: entry.subject,
+      cognitiveSkill: entry.cognitiveSkill,
+      icon: entry.icon,
+      color: entry.color,
+      minStandard: entry.minStandard,
+      maxStandard: entry.maxStandard,
+      component: gameComponentMap[entry.id],
+    }));
+
+  const handleGameClick = async (game: typeof games[0]) => {
+    const accessMode = getAccessMode(accessUser, {
+      minGrade: game.minStandard,
+      maxGrade: game.maxStandard,
+    });
+
+    if (accessMode === 'locked') {
+      setAccessMessage(`Access denied for this grade. This game is for Class ${game.minStandard}-${game.maxStandard}.`);
+      return;
+    }
+
+    if (!currentUser?.uid) {
+      setAccessMessage('Please sign in to launch this game.');
+      return;
+    }
+
+    try {
+      const session = await startGameSession(currentUser.uid, game.id);
+
+      if (!session.success) {
+        setAccessMessage('Access denied for this grade.');
+        return;
+      }
+
+      setAccessMessage(null);
+      localStorage.setItem('gamelearn_active_game_mode', session.mode || accessMode);
+      setActiveGame(game.title);
+    } catch {
+      setAccessMessage('Unable to launch game right now. Please try again.');
+    }
+  };
+
+  useEffect(() => {
+    if (!activeGame) {
+      return;
+    }
+
+    const activeMeta = games.find((g) => g.title === activeGame);
+    if (!activeMeta) {
+      return;
+    }
+
+    if (!canAccessGame(accessUser, { minGrade: activeMeta.minStandard, maxGrade: activeMeta.maxStandard })) {
+      setActiveGame(null);
+      setAccessMessage('Access denied for this grade.');
+    }
+  }, [activeGame, games, selectedStandard, currentUser?.unlockedGrades]);
+
+  useEffect(() => {
+    if (!activeGame) {
+      localStorage.removeItem('gamelearn_active_game_context');
+      localStorage.removeItem('gamelearn_active_game_mode');
+      return;
+    }
+
+    const activeMeta = gameCatalog.find((entry) => entry.title === activeGame);
+    if (!activeMeta) {
+      return;
+    }
+
+    localStorage.setItem(
+      'gamelearn_active_game_context',
+      JSON.stringify({
+        title: activeMeta.title,
+        gameId: activeMeta.id,
+        subject: activeMeta.subject,
+        cognitiveSkill: activeMeta.cognitiveSkill
+      })
+    );
+  }, [activeGame]);
 
   // Render the selected game component
   const activeGameObj = games.find(g => g.title === activeGame);
@@ -249,13 +185,14 @@ const GameGrid: React.FC = () => {
 
 
   // Filter games based on selected category
-  const filteredGames = categoryFilter === 'all' 
-    ? games 
-    : categoryFilter === 'quiz' 
-      ? quizGames 
-      : categoryFilter === 'puzzle' 
-        ? puzzleGames 
-        : aiGames;
+  const filteredGames = games.filter((game) => {
+    if (categoryFilter === 'all') {
+      return true;
+    }
+
+    const category = gameCatalog.find((entry) => entry.id === game.id)?.category;
+    return category === categoryMap[categoryFilter];
+  });
 
   return (
     <div>
@@ -300,17 +237,32 @@ const GameGrid: React.FC = () => {
         <div className="text-center mb-6">
           <h2 className="text-2xl font-bold text-white mb-2">AI Learning Games</h2>
           <p className="text-gray-300">Explore artificial intelligence concepts through interactive games</p>
-          <p className="text-gray-400 text-sm mt-1">All games adapt to your grade level (Class {grade})</p>
+          <p className="text-gray-400 text-sm mt-1">All games adapt to your grade level (Class {selectedStandard})</p>
         </div>
       )}
 
       {/* Game grid */}
+      {accessMessage && (
+        <div className="mb-4 text-center text-sm text-yellow-200 bg-yellow-900/30 border border-yellow-700 rounded-lg p-3">
+          {accessMessage}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
         {filteredGames.map((game) => (
+          (() => {
+            const mode = getAccessMode(accessUser, {
+              minGrade: game.minStandard,
+              maxGrade: game.maxStandard,
+            });
+            const isLocked = mode === 'locked';
+            const isChallenge = mode === 'challenge';
+
+            return (
           <motion.div
             key={game.id}
-            whileHover={{ scale: 1.05 }}
-            className={`bg-gradient-to-br ${game.color} rounded-xl shadow-lg p-6 flex flex-col items-center cursor-pointer transition-all`}
+            whileHover={{ scale: isLocked ? 1 : 1.05 }}
+            className={`bg-gradient-to-br ${game.color} rounded-xl shadow-lg p-6 flex flex-col items-center transition-all ${isLocked ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
             onClick={() => handleGameClick(game)}
           >
             <div className="text-5xl mb-2">{game.icon}</div>
@@ -321,7 +273,20 @@ const GameGrid: React.FC = () => {
               <span className="flex items-center"><Clock className="w-4 h-4 mr-1" />{game.duration}</span>
               <span className="flex items-center"><Target className="w-4 h-4 mr-1" />{game.category}</span>
             </div>
+            <div className="mt-2 text-xs text-white/90">Skill: {game.cognitiveSkill}</div>
+            {isChallenge && (
+              <div className="mt-2 text-xs px-2 py-1 rounded bg-orange-900/50 border border-orange-400 text-orange-100">
+                Challenge Mode
+              </div>
+            )}
+            {isLocked && (
+              <div className="mt-2 text-xs text-white/90 flex items-center gap-1">
+                <Lock className="w-3 h-3" /> Locked: Class {game.minStandard}-{game.maxStandard}
+              </div>
+            )}
           </motion.div>
+            );
+          })()
         ))}
       </div>
     </div>

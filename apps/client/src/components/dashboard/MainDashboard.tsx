@@ -7,20 +7,18 @@ import {
   LogOut, 
   User, 
   Gamepad2, 
-  Trophy, 
-  Star, 
-  Settings, 
-  TrendingUp, 
-  Target 
+  Trophy
 } from 'lucide-react';
 import GameGrid from './GameGrid';
 import ProgressChart from './ProgressChart';
 import QuickStats from './QuickStats';
 import Leaderboard from './Leaderboard';
+import { toElementaryStandard } from '../../utils/gradeUtils';
 
 const MainDashboard: React.FC = () => {
   const { currentUser, signOut } = useAuth();
   const navigate = useNavigate();
+  const selectedStandard = toElementaryStandard(currentUser?.grade ?? currentUser?.standard);
 
   const handleSignOut = async () => {
     try {
@@ -52,11 +50,14 @@ const MainDashboard: React.FC = () => {
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-white">GameLearn Dashboard</h1>
-                <p className="text-gray-300">Welcome back, {currentUser.displayName}!{currentUser.standard ? ` (Class ${currentUser.standard})` : ''}</p>
+                <p className="text-gray-300">Welcome back, {currentUser.displayName}!</p>
               </div>
             </div>
             
             <div className="flex items-center space-x-4">
+              <div className="px-3 py-2 rounded-lg border border-emerald-300/40 bg-emerald-500/20 text-emerald-100 text-sm font-semibold">
+                Your Class: {selectedStandard}
+              </div>
               <button
                 onClick={() => navigate('/profile')}
                 className="flex items-center space-x-2 px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-colors"
