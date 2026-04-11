@@ -1,21 +1,16 @@
 {
-  "name": "jayadhi101",
+  "name": "gamelearn-teamwork",
   "version": "1.0.0",
   "private": true,
+  "description": "GameLearn - Educational gaming platform for kids",
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "install-client": "cd apps/client && npm install --legacy-peer-deps",
+    "build-client": "cd apps/client && npm run build",
+    "test-client": "cd apps/client && npm test",
+    "start-client": "cd apps/client && npm start"
   },
-  "dependencies": {
-    "firebase": "^12.11.0",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "react-scripts": "5.0.1"
-  },
-  "devDependencies": {
-    "@types/supertest": "^6.0.3",
-    "supertest": "^7.1.4"
-  }
+  "workspaces": [
+    "apps/client",
+    "apps/server"
+  ]
 }
