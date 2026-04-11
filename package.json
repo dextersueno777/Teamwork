@@ -2,5 +2,8 @@
   "name": "gamelearn",
   "version": "1.0.0",
   "private": true,
-  "description": "GameLearn - Educational gaming platform"
+  "description": "GameLearn - Educational gaming platform",
+  "scripts": {
+    "build": "cd apps/client && npm install --prefer-offline && npm run build"
+  }
 }
