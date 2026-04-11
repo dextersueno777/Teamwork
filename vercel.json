@@ -1,7 +1,21 @@
 {
   "buildCommand": "cd ./apps/client && npm install --prefer-offline --no-audit && npm run build",
   "outputDirectory": "./apps/client/build",
-  "env": {
-    "CI": "true"
-  }
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/static/(.*)",
+      "headers": [
+        {
+          "key": "cache-control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ]
 }
