@@ -1,5 +1,4 @@
 {
-  "version": 2,
-  "buildCommand": "cd apps/client && npm install --legacy-peer-deps && npm run build",
+  "buildCommand": "cd apps/client && npm ci --legacy-peer-deps && npm run build",
   "outputDirectory": "apps/client/build"
 }
