@@ -1,16 +1,6 @@
 {
-  "name": "gamelearn-teamwork",
+  "name": "gamelearn",
   "version": "1.0.0",
   "private": true,
-  "description": "GameLearn - Educational gaming platform for kids",
-  "scripts": {
-    "install-client": "cd apps/client && npm install --legacy-peer-deps",
-    "build-client": "cd apps/client && npm run build",
-    "test-client": "cd apps/client && npm test",
-    "start-client": "cd apps/client && npm start"
-  },
-  "workspaces": [
-    "apps/client",
-    "apps/server"
-  ]
+  "description": "GameLearn - Educational gaming platform"
 }
