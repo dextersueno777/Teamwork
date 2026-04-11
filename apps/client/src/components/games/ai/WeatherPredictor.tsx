@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useProgress } from '../../../contexts/ProgressContext';
+import { buildUniqueSession } from '../../../utils/gameLimits';
 
 interface WeatherPredictorProps {
   grade: number;
@@ -23,6 +24,51 @@ interface PredictionTask {
   difficulty: number; // 1-5 scale
   hint?: string;
 }
+
+const weatherFeatureKeys: Array<keyof WeatherData> = ['temperature', 'humidity', 'pressure', 'windSpeed', 'cloudCover'];
+
+const getFeatureRange = (data: WeatherData[], key: keyof WeatherData): number => {
+  const values = data.map(item => item[key] as number);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = max - min;
+  return range > 0 ? range : 1;
+};
+
+const deriveCorrectAnswer = (task: PredictionTask): string => {
+  if (task.data.length === 0) {
+    return task.correctAnswer;
+  }
+
+  const ranges: Partial<Record<keyof WeatherData, number>> = {};
+  weatherFeatureKeys.forEach((key) => {
+    if (task.testCase[key] !== undefined) {
+      ranges[key] = getFeatureRange(task.data, key);
+    }
+  });
+
+  const closestMatch = task.data.reduce((best, row) => {
+    let distance = 0;
+
+    weatherFeatureKeys.forEach((key) => {
+      const testValue = task.testCase[key];
+      if (testValue === undefined) {
+        return;
+      }
+
+      const range = ranges[key] || 1;
+      distance += Math.abs((row[key] as number) - (testValue as number)) / range;
+    });
+
+    if (!best || distance < best.distance) {
+      return { distance, prediction: row.prediction };
+    }
+
+    return best;
+  }, null as null | { distance: number; prediction: string });
+
+  return closestMatch?.prediction || task.correctAnswer;
+};
 
 // Weather condition emojis
 const weatherEmojis: Record<string, string> = {
@@ -156,7 +202,7 @@ const generateTasks = (grade: number): PredictionTask[] => {
     // Multi-factor prediction (3+ variables)
     {
       data: weatherDataset.filter(d => ['Sunny', 'Cloudy', 'Rainy', 'Stormy'].includes(d.prediction)).slice(0, 12),
-      testCase: { temperature: 12, humidity: 85, pressure: 990, windSpeed: 18 },
+      testCase: { temperature: 12, humidity: 85, pressure: 990, windSpeed: 32 },
       options: ['Sunny', 'Cloudy', 'Rainy', 'Stormy'],
       correctAnswer: 'Stormy',
       difficulty: 4,
@@ -193,7 +239,10 @@ const generateTasks = (grade: number): PredictionTask[] => {
     if (grade === 4) return task.difficulty <= 3;
     if (grade === 5) return true;
     return true;
-  });
+  }).map(task => ({
+    ...task,
+    correctAnswer: deriveCorrectAnswer(task)
+  }));
 };
 
 // Format number to 1 decimal place
@@ -217,9 +266,7 @@ const WeatherPredictor: React.FC<WeatherPredictorProps> = ({ grade }) => {
   // Initialize tasks based on grade
   useEffect(() => {
     const generatedTasks = generateTasks(grade);
-    // Shuffle and take up to 5 tasks
-    const shuffled = [...generatedTasks].sort(() => 0.5 - Math.random());
-    setTasks(shuffled.slice(0, 5));
+    setTasks(buildUniqueSession(generatedTasks));
   }, [grade]);
 
   // Timer effect
@@ -499,7 +546,7 @@ const WeatherPredictor: React.FC<WeatherPredictorProps> = ({ grade }) => {
               <p className="text-white mb-2">
                 {selectedOption === currentTask.correctAnswer ?
                   '✓ Correct prediction!' :
-                  `✗ Incorrect. The correct prediction is ${currentTask.correctAnswer} ${weatherEmojis[currentTask.correctAnswer]}`}
+                  `✗ Incorrect. Correct answer: ${currentTask.correctAnswer} ${weatherEmojis[currentTask.correctAnswer]}. Why: the weather variables in this task match that outcome pattern.`}
               </p>
               <p className="text-sm text-gray-300">
                 {grade >= 3 && (

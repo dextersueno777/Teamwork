@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useProgress } from '../../../contexts/ProgressContext';
+import { buildUniqueSession } from '../../../utils/gameLimits';
 
 interface PatternDetectiveProps {
     grade: number;
@@ -181,25 +182,48 @@ const PatternDetective: React.FC<PatternDetectiveProps> = ({ grade }) => {
         if (!currentPattern) return [];
 
         const correctAnswer = currentPattern.nextItems[0];
-        let optionsArray: (string | number)[] = [correctAnswer];
+        const optionsArray: (string | number)[] = [correctAnswer];
 
-        // Generate 3 incorrect options
-        while (optionsArray.length < 4) {
-            let incorrectOption: string | number;
+        if (typeof correctAnswer === 'number') {
+            const variation = Math.max(1, Math.floor(Math.abs(correctAnswer) * 0.3));
+            const candidates = [
+                correctAnswer + variation,
+                correctAnswer - variation,
+                correctAnswer + variation * 2,
+                correctAnswer - variation * 2,
+                correctAnswer + 1,
+                correctAnswer - 1,
+                correctAnswer + 3,
+                correctAnswer - 3,
+            ];
 
-            if (typeof correctAnswer === 'number') {
-                // For number patterns, create plausible wrong answers
-                const variation = Math.floor(correctAnswer * 0.3) + 1;
-                incorrectOption = correctAnswer + (Math.random() > 0.5 ? variation : -variation);
-            } else {
-                // For string patterns (emojis), use other emojis
-                const emojis = ['🔴', '🔵', '🔺', '🔻', '⭐', '🟢', '🟣', '🟡', '⚫'];
-                incorrectOption = emojis[Math.floor(Math.random() * emojis.length)];
+            for (const candidate of candidates) {
+                if (!optionsArray.includes(candidate)) {
+                    optionsArray.push(candidate);
+                }
+                if (optionsArray.length === 4) {
+                    break;
+                }
             }
 
-            // Ensure no duplicates
-            if (!optionsArray.includes(incorrectOption)) {
-                optionsArray.push(incorrectOption);
+            // Final fallback guarantees termination.
+            let fallback = correctAnswer + variation + 5;
+            while (optionsArray.length < 4) {
+                if (!optionsArray.includes(fallback)) {
+                    optionsArray.push(fallback);
+                }
+                fallback += 2;
+            }
+        } else {
+            const emojis = ['🔴', '🔵', '🔺', '🔻', '⭐', '🟢', '🟣', '🟡', '⚫'];
+            const shuffled = [...emojis].sort(() => 0.5 - Math.random());
+            for (const emoji of shuffled) {
+                if (!optionsArray.includes(emoji)) {
+                    optionsArray.push(emoji);
+                }
+                if (optionsArray.length === 4) {
+                    break;
+                }
             }
         }
 
@@ -231,9 +255,7 @@ const PatternDetective: React.FC<PatternDetectiveProps> = ({ grade }) => {
     // Initialize patterns based on grade
     useEffect(() => {
         const generatedPatterns = generatePatterns(grade);
-        // Shuffle and take 5 patterns
-        const shuffled = [...generatedPatterns].sort(() => 0.5 - Math.random());
-        setPatterns(shuffled.slice(0, 5));
+        setPatterns(buildUniqueSession(generatedPatterns));
     }, [grade]);
 
     // Timer effect
@@ -399,7 +421,7 @@ const PatternDetective: React.FC<PatternDetectiveProps> = ({ grade }) => {
                         {selectedOption !== null && options[selectedOption] === currentPattern.nextItems[0] ? (
                             <p className="text-green-400">Correct! The pattern is: {currentPattern.description}</p>
                         ) : (
-                            <p className="text-red-400">Not quite. The pattern is: {currentPattern.description}</p>
+                            <p className="text-red-400">Incorrect. Correct answer: {currentPattern.nextItems[0]}. Why: {currentPattern.description}</p>
                         )}
                         <motion.button
                             whileHover={{ scale: 1.05 }}

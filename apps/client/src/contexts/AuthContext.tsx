@@ -4,7 +4,6 @@ import {
   signInWithEmailAndPassword, 
   signOut as firebaseSignOut,
   onAuthStateChanged,
-  User as FirebaseUser,
   updateProfile,
   fetchSignInMethodsForEmail
 } from 'firebase/auth';
@@ -69,6 +68,9 @@ interface AuthProviderProps {
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const isFirebaseAvailable = Boolean(auth && db);
+  const LOCAL_AUTH_ACCOUNTS_KEY = 'gamelearn_local_auth_accounts';
+  const LOCAL_AUTH_ACCOUNT_PREFIX = 'gamelearn_local_auth_account_';
 
   // Local storage helpers for guest users
   const storeGuestUser = (user: UserProfile) => {
@@ -95,6 +97,128 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     localStorage.removeItem('gamelearn_guest_user');
   };
 
+  const storeLocalAuthUser = (user: UserProfile) => {
+    localStorage.setItem('gamelearn_local_auth_user', JSON.stringify(user));
+  };
+
+  const getLocalAuthUser = (): UserProfile | null => {
+    const userStr = localStorage.getItem('gamelearn_local_auth_user');
+    if (!userStr) return null;
+    try {
+      const user = JSON.parse(userStr);
+      return {
+        ...user,
+        createdAt: new Date(user.createdAt),
+        lastLoginAt: new Date(user.lastLoginAt)
+      };
+    } catch (error) {
+      console.error('Error parsing local auth user from localStorage:', error);
+      return null;
+    }
+  };
+
+  const removeLocalAuthUser = () => {
+    localStorage.removeItem('gamelearn_local_auth_user');
+  };
+
+  const getLocalAuthAccounts = (): Record<string, { user: UserProfile; password: string }> => {
+    const raw = localStorage.getItem(LOCAL_AUTH_ACCOUNTS_KEY);
+    if (!raw) return {};
+    try {
+      const parsed = JSON.parse(raw) as Record<string, { user: UserProfile; password: string }>;
+      return parsed || {};
+    } catch {
+      return {};
+    }
+  };
+
+  const saveLocalAuthAccounts = (accounts: Record<string, { user: UserProfile; password: string }>) => {
+    localStorage.setItem(LOCAL_AUTH_ACCOUNTS_KEY, JSON.stringify(accounts));
+  };
+
+  const getPerEmailAccountKey = (email: string) => `${LOCAL_AUTH_ACCOUNT_PREFIX}${email.toLowerCase()}`;
+
+  const savePerEmailAccount = (email: string, account: { user: UserProfile; password: string }) => {
+    localStorage.setItem(getPerEmailAccountKey(email), JSON.stringify(account));
+  };
+
+  const getPerEmailAccount = (email: string): { user: UserProfile; password: string } | null => {
+    const raw = localStorage.getItem(getPerEmailAccountKey(email));
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw) as { user: UserProfile; password: string };
+    } catch {
+      return null;
+    }
+  };
+
+  const migrateLegacyLocalAuth = () => {
+    const legacyUserRaw = localStorage.getItem('gamelearn_local_auth_user');
+    const legacyPassword = localStorage.getItem('gamelearn_local_auth_password');
+
+    if (!legacyUserRaw || !legacyPassword) return;
+
+    try {
+      const legacyUser = JSON.parse(legacyUserRaw) as UserProfile;
+      if (!legacyUser?.email) return;
+
+      const accounts = getLocalAuthAccounts();
+      const key = legacyUser.email.toLowerCase();
+      if (!accounts[key]) {
+        accounts[key] = { user: legacyUser, password: legacyPassword };
+        saveLocalAuthAccounts(accounts);
+      }
+    } catch {
+      // Ignore malformed legacy data.
+    }
+  };
+
+  const upsertLocalAuthAccount = (user: UserProfile, password: string) => {
+    if (!user.email) return;
+    const key = user.email.toLowerCase();
+    const accounts = getLocalAuthAccounts();
+    const account = { user, password };
+    accounts[key] = account;
+    saveLocalAuthAccounts(accounts);
+    savePerEmailAccount(key, account);
+    storeLocalAuthUser(user);
+  };
+
+  const getLocalAuthAccountByEmail = (email: string): { user: UserProfile; password: string } | null => {
+    const key = email.toLowerCase();
+    const accounts = getLocalAuthAccounts();
+    const fromMap = accounts[key] || null;
+    if (fromMap) {
+      return fromMap;
+    }
+
+    const fromPerEmail = getPerEmailAccount(key);
+    if (fromPerEmail) {
+      accounts[key] = fromPerEmail;
+      saveLocalAuthAccounts(accounts);
+      return fromPerEmail;
+    }
+
+    return null;
+  };
+
+  const updateLocalAuthUser = (updates: Partial<UserProfile>) => {
+    const cleanedUpdates = removeUndefinedProps(updates);
+    setCurrentUser((prev) => {
+      const nextUser = prev ? { ...prev, ...cleanedUpdates } : null;
+      if (nextUser) {
+        storeLocalAuthUser(nextUser);
+        if (nextUser.email) {
+          const existing = getLocalAuthAccountByEmail(nextUser.email);
+          if (existing) {
+            upsertLocalAuthAccount(nextUser, existing.password);
+          }
+        }
+      }
+      return nextUser;
+    });
+  };
+
   // Create guest profile (no Firebase)
   const createGuestProfile = (displayName?: string): UserProfile => {
     const guestId = `guest_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
@@ -115,59 +239,43 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     };
   };
 
-  // Firebase user to UserProfile converter
-  const convertFirebaseUser = async (firebaseUser: FirebaseUser): Promise<UserProfile> => {
-    const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
-    
-    if (userDoc.exists()) {
-      const userData = userDoc.data();
-      return {
-        uid: firebaseUser.uid,
-        email: firebaseUser.email,
-        role: userData.role || 'student',
-        displayName: firebaseUser.displayName || userData.displayName,
-        avatar: userData.avatar || '👤',
-        xp: userData.xp || 0,
-        level: userData.level || 1,
-        badges: userData.badges || [],
-        createdAt: userData.createdAt?.toDate() || new Date(),
-        lastLoginAt: new Date(),
-        standard: userData.standard,
-        grade: userData.grade || userData.standard,
-        unlockedGrades: Array.isArray(userData.unlockedGrades) ? userData.unlockedGrades : []
-      };
-    } else {
-      // Create new user profile in Firestore
-      const newUser: UserProfile = {
-        uid: firebaseUser.uid,
-        email: firebaseUser.email,
-        role: 'student',
-        displayName: firebaseUser.displayName || firebaseUser.email?.split('@')[0],
-        avatar: '👤',
-        xp: 0,
-        level: 1,
-        badges: ['first_login'],
-        createdAt: new Date(),
-        lastLoginAt: new Date(),
-        standard: undefined,
-        grade: undefined,
-        unlockedGrades: []
-      };
-      
-      await setDoc(doc(db, 'users', firebaseUser.uid), {
-        ...newUser,
-        createdAt: new Date(),
-        lastLoginAt: new Date()
-      });
-      
-      return newUser;
-    }
+  const createLocalAuthProfile = (email: string, displayName?: string): UserProfile => {
+    const userId = `local_${email.toLowerCase()}`;
+    return {
+      uid: userId,
+      email,
+      role: 'student',
+      displayName: displayName || 'New User',
+      avatar: '👤',
+      xp: 0,
+      level: 1,
+      badges: ['newbie'],
+      createdAt: new Date(),
+      lastLoginAt: new Date(),
+      grade: undefined,
+      unlockedGrades: []
+    };
   };
 
   // Sign up with Firebase
   const signUp = async (email: string, password: string, displayName?: string) => {
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+      const normalizedEmail = email.trim().toLowerCase();
+
+      if (!isFirebaseAvailable) {
+        migrateLegacyLocalAuth();
+        const existing = getLocalAuthAccountByEmail(normalizedEmail);
+        if (existing) {
+          throw new Error('This email is already registered.');
+        }
+        const localUser = createLocalAuthProfile(normalizedEmail, displayName);
+        setCurrentUser(localUser);
+        upsertLocalAuthAccount(localUser, password);
+        joinUserRoom(localUser.uid);
+        return;
+      }
+
+      const userCredential = await createUserWithEmailAndPassword(auth!, normalizedEmail, password);
       const user = userCredential.user;
 
       if (displayName) {
@@ -191,7 +299,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       try {
         // Ensure we don't write undefined fields
-        await setDoc(doc(db, 'users', user.uid), removeUndefinedProps(userProfile));
+        await setDoc(doc(db!, 'users', user.uid), removeUndefinedProps(userProfile));
       } catch (firestoreError) {
         console.error("Error creating user document in Firestore:", firestoreError);
         // Optionally, you might want to delete the created user if Firestore fails
@@ -218,10 +326,26 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const signIn = async (email: string, password: string) => {
     try {
       const normalizedEmail = email.trim().toLowerCase();
-      const userCredential = await signInWithEmailAndPassword(auth, normalizedEmail, password);
+
+      if (!isFirebaseAvailable) {
+        migrateLegacyLocalAuth();
+        const account = getLocalAuthAccountByEmail(normalizedEmail);
+        if (!account || account.password !== password) {
+          throw new Error('Invalid email or password. If this is a new user, please sign up first.');
+        }
+
+        const refreshedUser = { ...account.user, lastLoginAt: new Date() };
+        setCurrentUser(refreshedUser);
+        storeLocalAuthUser(refreshedUser);
+        upsertLocalAuthAccount(refreshedUser, account.password);
+        joinUserRoom(refreshedUser.uid);
+        return;
+      }
+
+      const userCredential = await signInWithEmailAndPassword(auth!, normalizedEmail, password);
       const user = userCredential.user;
       
-      const userDocRef = doc(db, 'users', user.uid);
+      const userDocRef = doc(db!, 'users', user.uid);
       const userDoc = await getDoc(userDocRef);
 
       if (!userDoc.exists()) {
@@ -261,7 +385,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         error.code === 'auth/invalid-login-credentials'
       ) {
         try {
-          const methods = await fetchSignInMethodsForEmail(auth, email.trim().toLowerCase());
+          const methods = await fetchSignInMethodsForEmail(auth!, email.trim().toLowerCase());
           if (methods.length > 0 && !methods.includes('password')) {
             throw new Error(`This account uses a different sign-in method (${methods.join(', ')}), not email/password.`);
           }
@@ -311,9 +435,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         // Guest user - just clear local storage
         setCurrentUser(null);
         removeGuestUser();
+        removeLocalAuthUser();
+      } else if (!isFirebaseAvailable) {
+        setCurrentUser(null);
+        removeLocalAuthUser();
       } else {
-        // Firebase user - sign out from Firebase
-        await firebaseSignOut(auth);
+        // Firebase user - sign out from Firebase when available
+        if (auth) {
+          await firebaseSignOut(auth);
+        }
         setCurrentUser(null);
       }
       console.log('Signed out successfully! 👋');
@@ -337,6 +467,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         return;
       }
 
+      if (!isFirebaseAvailable) {
+        updateLocalAuthUser(cleanedUpdates);
+        return;
+      }
+
       const response = await fetch(`${API_BASE_URL}/api/users/profile`, {
         method: 'PUT',
         headers: {
@@ -357,16 +492,28 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setCurrentUser(prev => prev ? { ...prev, ...cleanedUpdates } : null);
     } catch (error) {
       console.error('Error updating user profile:', error);
+
+      if (currentUser.role !== 'guest') {
+        updateLocalAuthUser(updates);
+        return;
+      }
+
       throw new Error('Failed to update profile.');
     }
   };
 
   // Listen for Firebase auth state changes
   useEffect(() => {
+    if (!auth || !db) {
+      setCurrentUser(getLocalAuthUser() || getGuestUser());
+      setLoading(false);
+      return;
+    }
+
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       try {
         if (user) {
-          const userDocRef = doc(db, 'users', user.uid);
+          const userDocRef = doc(db!, 'users', user.uid);
           const userDoc = await getDoc(userDocRef);
 
           if (userDoc.exists()) {

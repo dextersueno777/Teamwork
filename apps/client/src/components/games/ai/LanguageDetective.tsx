@@ -1,6 +1,7 @@
 import React, { useState, useEffect, JSX, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useProgress } from '../../../contexts/ProgressContext';
+import { MAX_QUESTIONS_PER_GAME } from '../../../utils/gameLimits';
 
 interface LanguageDetectiveProps {
   grade: number;
@@ -37,6 +38,7 @@ interface GameState {
   grammarRules: GrammarRule[];
   selectedText: [number, number] | null;
   identifiedIssues: string[];
+  usedChallengeIds: string[];
   score: number;
   round: number;
   totalRounds: number;
@@ -456,9 +458,7 @@ const getGrammarRulesForGrade = (grade: number): GrammarRule[] => {
 
 // Get number of rounds based on grade
 const getNumberOfRounds = (grade: number): number => {
-  if (grade <= 2) return 5; // Fewer rounds for younger students
-  if (grade <= 4) return 7; // More rounds for middle grades
-  return 10; // Most rounds for older students
+  return MAX_QUESTIONS_PER_GAME;
 };
 
 // Get time per round based on grade
@@ -474,6 +474,7 @@ const LanguageDetective: React.FC<LanguageDetectiveProps> = ({ grade }) => {
     grammarRules: getGrammarRulesForGrade(grade),
     selectedText: null,
     identifiedIssues: [],
+    usedChallengeIds: [],
     score: 0,
     round: 0,
     totalRounds: getNumberOfRounds(grade),
@@ -494,7 +495,7 @@ const LanguageDetective: React.FC<LanguageDetectiveProps> = ({ grade }) => {
 
     // Select a random challenge that hasn't been used yet
     const availableChallenges = gradeChallenges.filter(challenge =>
-      !gameState.identifiedIssues.includes(challenge.id)
+      !gameState.usedChallengeIds.includes(challenge.id)
     );
 
     const randomChallenge = availableChallenges.length > 0
@@ -563,6 +564,7 @@ const LanguageDetective: React.FC<LanguageDetectiveProps> = ({ grade }) => {
     const start = preSelectionRange.toString().length;
 
     const selectedText = range.toString();
+    if (!selectedText || selectedText.trim().length === 0) return;
     const end = start + selectedText.length;
 
     setGameState(prev => ({
@@ -580,6 +582,7 @@ const LanguageDetective: React.FC<LanguageDetectiveProps> = ({ grade }) => {
     const matchingIssue = gameState.currentChallenge.issues.find(issue => {
       // Allow for some flexibility in selection
       const selectionOverlapsIssue =
+        (issue.start === issue.end && start === issue.start) || // Missing punctuation or zero-length issue selected at cursor position
         (start <= issue.start && end > issue.start) || // Selection starts before issue and ends within or after
         (start >= issue.start && start < issue.end); // Selection starts within issue
 
@@ -636,9 +639,15 @@ const LanguageDetective: React.FC<LanguageDetectiveProps> = ({ grade }) => {
       }
     } else {
       // Incorrect identification
+      const unresolvedIssue = gameState.currentChallenge.issues.find(
+        issue => !gameState.identifiedIssues.includes(issue.id)
+      );
+
       setGameState(prev => ({
         ...prev,
-        feedback: 'That\'s not quite right. Try again!',
+        feedback: unresolvedIssue
+          ? `Incorrect. Correct answer example: "${unresolvedIssue.incorrectText || '[missing punctuation]'}" -> "${unresolvedIssue.correctText}". Why: ${unresolvedIssue.explanation}`
+          : 'That\'s not quite right. Try again!',
         selectedText: null
       }));
 
@@ -673,6 +682,9 @@ const LanguageDetective: React.FC<LanguageDetectiveProps> = ({ grade }) => {
       // Start next round
       setGameState(prev => ({
         ...prev,
+        usedChallengeIds: prev.currentChallenge
+          ? [...prev.usedChallengeIds, prev.currentChallenge.id]
+          : prev.usedChallengeIds,
         round: newRound
       }));
       startNewRound();
@@ -777,21 +789,32 @@ const LanguageDetective: React.FC<LanguageDetectiveProps> = ({ grade }) => {
       const isSelected = gameState.selectedText &&
         gameState.selectedText[0] <= issue.start &&
         gameState.selectedText[1] >= issue.end;
+      const isZeroLengthIssue = issue.start === issue.end;
+      const issueDisplay = isZeroLengthIssue ? '▯' : text.substring(issue.start, issue.end);
 
       let className = '';
       if (isIdentified) {
         className = 'bg-yellow-300 text-black px-1 rounded';
       } else if (isSelected) {
         className = 'bg-blue-300 text-black px-1 rounded';
+      } else if (isZeroLengthIssue) {
+        className = 'bg-white/20 text-white px-1 rounded border border-white/30';
       }
 
       segments.push(
         <span
           key={`issue-${issue.id}`}
-          className={className}
+          className={`${className} ${!gameState.showFeedback ? 'cursor-pointer' : ''}`}
           title={isIdentified ? getGrammarRuleName(issue.ruleId) : ''}
+          onClick={() => {
+            if (gameState.showFeedback) return;
+            setGameState(prev => ({
+              ...prev,
+              selectedText: [issue.start, issue.end]
+            }));
+          }}
         >
-          {text.substring(issue.start, issue.end)}
+          {issueDisplay}
         </span>
       );
 

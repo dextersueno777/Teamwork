@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useProgress } from '../../../contexts/ProgressContext';
+import { MAX_QUESTIONS_PER_GAME } from '../../../utils/gameLimits';
 
 interface ChemicalReactionPredictorProps {
   grade: number;
@@ -261,9 +262,7 @@ const getReactionsForGrade = (grade: number): Reaction[] => {
 
 // Get number of rounds based on grade
 const getNumberOfRounds = (grade: number): number => {
-  if (grade <= 2) return 5; // Fewer rounds for younger students
-  if (grade <= 4) return 7; // More rounds for middle grades
-  return 10; // Most rounds for older students
+  return MAX_QUESTIONS_PER_GAME;
 };
 
 // Get time per round based on grade
@@ -437,6 +436,11 @@ const ChemicalReactionPredictor: React.FC<ChemicalReactionPredictorProps> = ({ g
     const timeBonus = Math.floor(gameState.timeRemaining / 5);
     const difficultyBonus = gameState.currentReaction.difficulty * 2;
     const points = isCorrect ? 10 + timeBonus + difficultyBonus - gameState.hintPenalty : 0;
+    const correctProductNames = gameState.currentReaction.products
+      .map((id) => chemicals.find((chemical) => chemical.id === id))
+      .filter((chemical): chemical is Chemical => Boolean(chemical))
+      .map((chemical) => `${chemical.name} (${chemical.formula})`)
+      .join(', ');
 
     setGameState(prev => ({
       ...prev,
@@ -444,7 +448,7 @@ const ChemicalReactionPredictor: React.FC<ChemicalReactionPredictorProps> = ({ g
       showFeedback: true,
       feedback: isCorrect
         ? `Correct! You identified the right products. +${points} points!`
-        : 'Not quite right. Let\'s see the correct products.'
+        : `Incorrect. Correct products: ${correctProductNames}. Why: product formation follows the ${gameState.currentReaction?.reactionType} reaction pattern and conservation of atoms.`
     }));
   };
 

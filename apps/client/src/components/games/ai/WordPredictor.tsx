@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useProgress } from '../../../contexts/ProgressContext';
+import { buildUniqueSession } from '../../../utils/gameLimits';
 
 interface WordPredictorProps {
   grade: number;
@@ -11,8 +12,51 @@ interface Sentence {
   missingWord: string;
   options: string[];
   context?: string; // Additional context for higher grades
+  explanation: string;
   difficulty: number; // 1-5 scale
 }
+
+const shuffle = <T,>(items: T[]): T[] => {
+  return items
+    .map((item) => [Math.random(), item] as [number, T])
+    .sort((left, right) => left[0] - right[0])
+    .map(([, item]) => item);
+};
+
+const shuffleSentenceOptions = (options: string[], missingWord: string): string[] => {
+  const uniqueOptions = Array.from(new Set([missingWord, ...options]));
+  return shuffle(uniqueOptions);
+};
+
+const shuffleParagraphRounds = (rounds: ParagraphRound[]): ParagraphRound[] => {
+  return rounds.map((round) => ({
+    ...round,
+    options: shuffle(round.options),
+  }));
+};
+
+const getFallbackSentenceExplanation = (sentence: Sentence): string => {
+  const topicPart = sentence.context ? `${sentence.context}. ` : '';
+  return `${topicPart}the sentence meaning requires "${sentence.missingWord}" in the blank.`;
+};
+
+const getSentenceExplanation = (sentence: Sentence): string => {
+  const authoredExplanation = sentence.explanation?.trim();
+  if (authoredExplanation) {
+    return authoredExplanation;
+  }
+
+  return getFallbackSentenceExplanation(sentence);
+};
+
+const getSentenceWrongFeedback = (sentence: Sentence, chosenWord: string | null): string => {
+  const selected = chosenWord || '[blank]';
+  return `You chose "${selected}", but "${sentence.missingWord}" is correct because ${getSentenceExplanation(sentence)}`;
+};
+
+const getParagraphFeedback = (round: ParagraphRound, chosenWord: string): string => {
+  return `You chose "${chosenWord || '[blank]'}", but the correct word is "${round.missingWord}" because ${round.explanation}`;
+};
 
 // Generate sentences with missing words based on grade level
 const generateSentences = (grade: number): Sentence[] => {
@@ -21,31 +65,36 @@ const generateSentences = (grade: number): Sentence[] => {
     {
       text: "The sky is _____.",
       missingWord: "blue",
-      options: ["blue", "green", "yellow", "purple"],
+      options: shuffleSentenceOptions(["blue", "green", "yellow", "purple"], "blue"),
+      explanation: 'Blue is the color of the sky on a clear day.',
       difficulty: 1
     },
     {
       text: "I like to eat _____ for breakfast.",
       missingWord: "cereal",
-      options: ["cereal", "pizza", "cake", "candy"],
+      options: shuffleSentenceOptions(["cereal", "pizza", "cake", "candy"], "cereal"),
+      explanation: 'Cereal is a common breakfast food.',
       difficulty: 1
     },
     {
       text: "The dog likes to _____ in the park.",
       missingWord: "play",
-      options: ["play", "sleep", "read", "cook"],
+      options: shuffleSentenceOptions(["play", "sleep", "read", "cook"], "play"),
+      explanation: 'Dogs play in parks, and the sentence needs a verb that shows active movement.',
       difficulty: 1
     },
     {
       text: "She wears a _____ on her head when it's cold.",
       missingWord: "hat",
-      options: ["hat", "shoe", "glove", "sock"],
+      options: shuffleSentenceOptions(["hat", "shoe", "glove", "sock"], "hat"),
+      explanation: 'A hat is worn on the head to stay warm.',
       difficulty: 2
     },
     {
       text: "The cat is _____ on the sofa.",
       missingWord: "sleeping",
-      options: ["sleeping", "cooking", "driving", "swimming"],
+      options: shuffleSentenceOptions(["sleeping", "cooking", "driving", "swimming"], "sleeping"),
+      explanation: 'Sleeping fits because a cat on a sofa is usually resting.',
       difficulty: 2
     }
   ];
@@ -55,36 +104,41 @@ const generateSentences = (grade: number): Sentence[] => {
     {
       text: "The class did an _____ to see which paper airplane flies farthest.",
       missingWord: "experiment",
-      options: ["experiment", "adventure", "exercise", "exhibition"],
+      options: shuffleSentenceOptions(["experiment", "adventure", "exercise", "exhibition"], "experiment"),
       context: "Topic: Science class",
+      explanation: 'An experiment is a test done to find out what happens.',
       difficulty: 3
     },
     {
       text: "People in old times built large _____ for worship.",
       missingWord: "temples",
-      options: ["temples", "hospitals", "schools", "libraries"],
+      options: shuffleSentenceOptions(["temples", "hospitals", "schools", "libraries"], "temples"),
       context: "Topic: Social studies",
+      explanation: 'Temples are large buildings that people use for worship.',
       difficulty: 3
     },
     {
       text: "The writer used _____ like 'my heart is a drum' to show feelings.",
       missingWord: "metaphors",
-      options: ["metaphors", "calculators", "telescopes", "thermometers"],
+      options: shuffleSentenceOptions(["metaphors", "calculators", "telescopes", "thermometers"], "metaphors"),
       context: "Topic: English",
+      explanation: 'Metaphors compare two things to help show feelings or ideas.',
       difficulty: 3
     },
     {
       text: "When too many fish were removed, the pond's _____ changed.",
       missingWord: "balance",
-      options: ["balance", "temperature", "color", "name"],
+      options: shuffleSentenceOptions(["balance", "temperature", "color", "name"], "balance"),
       context: "Topic: Environment",
+      explanation: 'Balance is the right word because removing fish can disturb the pond ecosystem.',
       difficulty: 4
     },
     {
       text: "The team captain gave a speech to _____ everyone to keep trying.",
       missingWord: "persuade",
-      options: ["persuade", "confuse", "bore", "frighten"],
+      options: shuffleSentenceOptions(["persuade", "confuse", "bore", "frighten"], "persuade"),
       context: "Topic: Communication",
+      explanation: 'Persuade means to convince people to do something or believe something.',
       difficulty: 4
     }
   ];
@@ -94,29 +148,33 @@ const generateSentences = (grade: number): Sentence[] => {
     {
       text: "After many dry weeks, the farmer hoped for enough _____ to help the crops.",
       missingWord: "rainfall",
-      options: ["rainfall", "sandfall", "bookfall", "soundfall"],
+      options: shuffleSentenceOptions(["rainfall", "sandfall", "bookfall", "soundfall"], "rainfall"),
       context: "Topic: Weather and farming",
+      explanation: 'Rainfall is needed for crops because it brings water to the fields.',
       difficulty: 4
     },
     {
       text: "The caterpillar's _____ into a butterfly amazed the class.",
       missingWord: "transformation",
-      options: ["transformation", "transportation", "transaction", "translation"],
+      options: shuffleSentenceOptions(["transformation", "transportation", "transaction", "translation"], "transformation"),
       context: "Topic: Life science",
+      explanation: 'Transformation means a major change from one form to another.',
       difficulty: 4
     },
     {
       text: "Looking at the same picture closely changed my _____ of what I first saw.",
       missingWord: "perception",
-      options: ["perception", "celebration", "decoration", "plantation"],
+      options: shuffleSentenceOptions(["perception", "celebration", "decoration", "plantation"], "perception"),
       context: "Topic: Observation skills",
+      explanation: 'Perception is how you understand or notice something after looking carefully.',
       difficulty: 5
     },
     {
       text: "The class had a respectful _____ about how to reduce plastic waste.",
       missingWord: "discourse",
-      options: ["discourse", "discord", "discount", "discovery"],
+      options: shuffleSentenceOptions(["discourse", "discord", "discount", "discovery"], "discourse"),
       context: "Topic: Classroom discussion",
+      explanation: 'Discourse means a thoughtful discussion or conversation.',
       difficulty: 5
     },
     {
@@ -124,6 +182,7 @@ const generateSentences = (grade: number): Sentence[] => {
       missingWord: "learning",
       options: ["learning", "lighting", "limiting", "listing"],
       context: "Topic: Intro to AI",
+      explanation: 'Learning is what lets the robot improve from practice.',
       difficulty: 5
     }
   ];
@@ -153,63 +212,142 @@ const generateSentences = (grade: number): Sentence[] => {
   });
 };
 
-// Generate a sequence of sentences for a paragraph prediction task (higher grades)
-const generateParagraph = (grade: number): { sentences: string[], missingWords: string[], options: string[][] } => {
-  if (grade <= 2) {
-    // Simple paragraph for grades 1-2
-    return {
-      sentences: [
-        "Mia went to the park with her class.",
-        "She saw many colorful _____.",
-        "A robin built a nest in a _____.",
-        "Mia wrote three new _____ in her notebook."
-      ],
-      missingWords: ["flowers", "tree", "words"],
-      options: [
-        ["flowers", "tables", "candles", "engines"],
-        ["tree", "train", "road", "cloud"],
-        ["words", "chairs", "plates", "toys"]
-      ]
-    };
-  } else if (grade <= 4) {
-    // More complex paragraph for grades 3-4
-    return {
-      sentences: [
-        "Our class planted bean seeds in two cups.",
-        "First, we made an _____ about which seed would grow faster.",
-        "Next, we ran simple _____ by giving one cup more sunlight.",
-        "After one week, we wrote our _____ in a chart.",
-        "In the end, we shared our _____ with the class."
-      ],
-      missingWords: ["observation", "experiments", "analysis", "conclusions"],
-      options: [
-        ["observation", "argument", "investment", "objection"],
-        ["experiments", "celebrations", "advertisements", "tournaments"],
-        ["analysis", "synthesis", "paralysis", "dialysis"],
-        ["conclusions", "confusions", "contusions", "collusions"]
-      ]
-    };
-  } else {
-    // Advanced paragraph for grade 5
-    return {
-      sentences: [
-        "Our school built a small AI club project.",
-        "The model learned the _____ of animal photos.",
-        "With more examples, its _____ became better each day.",
-        "The language tool could _____ simple student questions.",
-        "A camera program could _____ objects in the classroom.",
-        "Projects like these help _____ what students can create with technology."
-      ],
-      missingWords: ["patterns", "performance", "understand", "detect", "expand"],
-      options: [
-        ["patterns", "paints", "passages", "paddles"],
-        ["performance", "permanence", "preference", "persistence"],
-        ["understand", "undermine", "undertake", "underline"],
-        ["detect", "deflect", "defect", "deject"],
-        ["expand", "expend", "explode", "explain"]
-      ]
-    };
+interface ParagraphRound {
+  sentence: string;
+  missingWord: string;
+  options: string[];
+  explanation: string;
+}
+
+// Generate 10 single-sentence paragraph rounds
+const generateParagraph = (grade: number): ParagraphRound[] => {
+  if (grade <= 4) {
+    return shuffleParagraphRounds([
+      {
+        sentence: 'Our class planted bean seeds in rich _____.',
+        missingWord: 'soil',
+        options: ['soil', 'soup', 'song', 'story'],
+        explanation: 'Soil is the material seeds grow in.'
+      },
+      {
+        sentence: 'First, we made an _____ about which seed would grow faster.',
+        missingWord: 'observation',
+        options: ['observation', 'vacation', 'celebration', 'direction'],
+        explanation: 'Observation means carefully watching and noticing what happens.'
+      },
+      {
+        sentence: 'We placed one cup in a _____ window to get more light.',
+        missingWord: 'sunny',
+        options: ['sunny', 'stormy', 'sleepy', 'tiny'],
+        explanation: 'Sunny fits because the sentence compares a bright window with the shade.'
+      },
+      {
+        sentence: 'After a few days, tiny _____ began to appear.',
+        missingWord: 'sprouts',
+        options: ['sprouts', 'stones', 'spoons', 'stairs'],
+        explanation: 'Sprouts are the first tiny plant shoots that come out of seeds.'
+      },
+      {
+        sentence: 'We measured the _____ of each plant with a ruler.',
+        missingWord: 'height',
+        options: ['height', 'hobby', 'helmet', 'handle'],
+        explanation: 'Height describes how tall a plant grows.'
+      },
+      {
+        sentence: 'Then we wrote the _____ in a science chart.',
+        missingWord: 'results',
+        options: ['results', 'robots', 'raindrops', 'riddles'],
+        explanation: 'Results are the outcome of an experiment.'
+      },
+      {
+        sentence: 'The cup with more sunlight grew _____ than the other cup.',
+        missingWord: 'faster',
+        options: ['faster', 'later', 'smaller', 'louder'],
+        explanation: 'Faster shows that one plant grew at a greater speed than the other.'
+      },
+      {
+        sentence: 'We shared our _____ with the class.',
+        missingWord: 'conclusions',
+        options: ['conclusions', 'cookies', 'crayons', 'corners'],
+        explanation: 'Conclusions are what we decide after looking at all the evidence.'
+      },
+      {
+        sentence: 'Our teacher said careful _____ helps scientists learn.',
+        missingWord: 'experiments',
+        options: ['experiments', 'expressions', 'envelopes', 'engineers'],
+        explanation: 'Experiments help scientists test ideas carefully.'
+      },
+      {
+        sentence: 'Good science helps us understand how plants and animals _____.',
+        missingWord: 'change',
+        options: ['change', 'chase', 'chew', 'choose'],
+        explanation: 'Change fits because science helps us learn how living things grow and develop.'
+      }
+    ]);
   }
+
+  return shuffleParagraphRounds([
+    {
+      sentence: 'Our school built a small AI club project.',
+      missingWord: 'project',
+      options: ['project', 'picture', 'planet', 'pencil'],
+      explanation: 'Project fits because the class is building something together.'
+    },
+    {
+      sentence: 'The model learned the _____ of animal photos.',
+      missingWord: 'patterns',
+      options: ['patterns', 'paddles', 'paper', 'planets'],
+      explanation: 'Patterns are repeated features the model can learn from photos.'
+    },
+    {
+      sentence: 'With more examples, its _____ became better each day.',
+      missingWord: 'performance',
+      options: ['performance', 'permanence', 'preference', 'persistence'],
+      explanation: 'Performance describes how well the model works over time.'
+    },
+    {
+      sentence: 'The language tool could _____ simple student questions.',
+      missingWord: 'understand',
+      options: ['understand', 'underline', 'undertake', 'undress'],
+      explanation: 'Understand fits because the language tool can make sense of student questions.'
+    },
+    {
+      sentence: 'A camera program could _____ objects in the classroom.',
+      missingWord: 'detect',
+      options: ['detect', 'deflect', 'deject', 'deselect'],
+      explanation: 'Detect means to find or identify objects in the classroom.'
+    },
+    {
+      sentence: 'The team checked the _____ to see which idea worked best.',
+      missingWord: 'results',
+      options: ['results', 'robots', 'raindrops', 'riddles'],
+      explanation: 'Results are the outcomes of testing and comparing ideas.'
+    },
+    {
+      sentence: 'They improved the project after each round of _____ feedback.',
+      missingWord: 'teacher',
+      options: ['teacher', 'thunder', 'tunnel', 'texture'],
+      explanation: 'Teacher feedback helps students improve their project.'
+    },
+    {
+      sentence: 'Careful _____ helped the students notice small changes.',
+      missingWord: 'observations',
+      options: ['observations', 'opinions', 'offices', 'ovens'],
+      explanation: 'Observations are careful notices about what changed.'
+    },
+    {
+      sentence: 'In the end, the class shared their _____ with everyone.',
+      missingWord: 'conclusions',
+      options: ['conclusions', 'characters', 'cameras', 'colors'],
+      explanation: 'Conclusions are final ideas based on evidence.'
+    },
+    {
+      sentence: 'Projects like these help _____ what students can create with technology.',
+      missingWord: 'expand',
+      options: ['expand', 'explain', 'explode', 'expect'],
+      explanation: 'Expand means to grow or increase what students can create.'
+    }
+  ]);
 };
 
 const WordPredictor: React.FC<WordPredictorProps> = ({ grade }) => {
@@ -221,7 +359,7 @@ const WordPredictor: React.FC<WordPredictorProps> = ({ grade }) => {
   const [gameCompleted, setGameCompleted] = useState(false);
   const [timeRemaining, setTimeRemaining] = useState(30); // 30 seconds per sentence
   const [gameMode, setGameMode] = useState<'sentence' | 'paragraph'>('sentence');
-  const [paragraph, setParagraph] = useState<{ sentences: string[], missingWords: string[], options: string[][] } | null>(null);
+  const [paragraph, setParagraph] = useState<ParagraphRound[] | null>(null);
   const [paragraphAnswers, setParagraphAnswers] = useState<string[]>([]);
   const [currentParagraphIndex, setCurrentParagraphIndex] = useState(0);
   const [showParagraphFeedback, setShowParagraphFeedback] = useState(false);
@@ -240,15 +378,13 @@ const WordPredictor: React.FC<WordPredictorProps> = ({ grade }) => {
 
     // Generate sentences
     const generatedSentences = generateSentences(grade);
-    // Shuffle and take up to 5 sentences
-    const shuffled = [...generatedSentences].sort(() => 0.5 - Math.random());
-    setSentences(shuffled.slice(0, 5));
+    setSentences(buildUniqueSession(generatedSentences));
 
     // Generate paragraph if in paragraph mode
     if (grade >= 3) {
       const generatedParagraph = generateParagraph(grade);
       setParagraph(generatedParagraph);
-      setParagraphAnswers(new Array(generatedParagraph.missingWords.length).fill(''));
+      setParagraphAnswers(new Array(generatedParagraph.length).fill(''));
     }
   }, [grade]);
 
@@ -306,8 +442,8 @@ const WordPredictor: React.FC<WordPredictorProps> = ({ grade }) => {
     if (!paragraph) return;
 
     let correctCount = 0;
-    paragraph.missingWords.forEach((word, index) => {
-      if (paragraphAnswers[index] === word) {
+    paragraph.forEach((round, index) => {
+      if (paragraphAnswers[index] === round.missingWord) {
         correctCount++;
       }
     });
@@ -365,36 +501,31 @@ const WordPredictor: React.FC<WordPredictorProps> = ({ grade }) => {
     return sentence.replace('_____', '______');
   };
 
-  // Render paragraph with blanks
+  // Render the current paragraph round
   const renderParagraphWithBlanks = () => {
     if (!paragraph) return null;
+    const currentRound = paragraph[currentParagraphIndex];
+
+    if (!currentRound) return null;
+
+    const sentenceParts = currentRound.sentence.split('_____');
 
     return (
       <div className="space-y-2">
-        {paragraph.sentences.map((sentence, index) => {
-          if (index === 0 || !sentence.includes('_____')) {
-            return <p key={index} className="text-white">{sentence}</p>;
-          }
-
-          const blankIndex = index - 1;
-          const parts = sentence.split('_____');
-
-          return (
-            <p key={index} className="text-white flex items-center flex-wrap">
-              {parts[0]}
-              <span className="inline-block mx-1 px-2 py-1 bg-white/10 rounded min-w-[80px] text-center">
-                {showParagraphFeedback ? (
-                  <span className={paragraphAnswers[blankIndex] === paragraph.missingWords[blankIndex] ? 'text-green-400' : 'text-red-400'}>
-                    {paragraphAnswers[blankIndex] || '______'}
-                  </span>
-                ) : (
-                  paragraphAnswers[blankIndex] || '______'
-                )}
+        <p className="text-sm text-gray-400 mb-1">Round {currentParagraphIndex + 1} of {paragraph.length}</p>
+        <p className="text-white flex items-center flex-wrap">
+          {sentenceParts[0]}
+          <span className="inline-block mx-1 px-2 py-1 bg-white/10 rounded min-w-[80px] text-center">
+            {showParagraphFeedback ? (
+              <span className={paragraphAnswers[currentParagraphIndex] === currentRound.missingWord ? 'text-green-400' : 'text-red-400'}>
+                {paragraphAnswers[currentParagraphIndex] || '______'}
               </span>
-              {parts[1]}
-            </p>
-          );
-        })}
+            ) : (
+              paragraphAnswers[currentParagraphIndex] || '______'
+            )}
+          </span>
+          {sentenceParts[1]}
+        </p>
       </div>
     );
   };
@@ -495,13 +626,13 @@ const WordPredictor: React.FC<WordPredictorProps> = ({ grade }) => {
                 <p className="text-white mb-2">
                   {selectedOption === currentSentence.missingWord ?
                     '✓ Correct prediction!' :
-                    `✗ Incorrect. The correct word is "${currentSentence.missingWord}"`}
+                    `✗ Incorrect. ${getSentenceWrongFeedback(currentSentence, selectedOption)}`}
                 </p>
                 {grade >= 4 && (
                   <p className="text-sm text-gray-300">
                     {selectedOption === currentSentence.missingWord ?
                       'You correctly identified the most likely word based on the context!' :
-                      'Look for context clues to make better predictions next time.'}
+                      `Reasoning: ${getSentenceWrongFeedback(currentSentence, selectedOption)}`}
                   </p>
                 )}
               </div>
@@ -551,7 +682,7 @@ const WordPredictor: React.FC<WordPredictorProps> = ({ grade }) => {
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-2xl font-bold text-white">Paragraph Predictor</h2>
           <div className="text-right">
-            <p className="text-sm text-gray-400">Advanced Mode</p>
+            <p className="text-sm text-gray-400">Round {currentParagraphIndex + 1} of {paragraph?.length || 10}</p>
             <p className="text-lg font-semibold text-purple-400">Score: {score}</p>
           </div>
         </div>
@@ -570,9 +701,9 @@ const WordPredictor: React.FC<WordPredictorProps> = ({ grade }) => {
 
           {!showParagraphFeedback && (
             <div className="mb-6">
-              <h3 className="text-white font-semibold mb-3">Word {currentParagraphIndex + 1}:</h3>
+              <h3 className="text-white font-semibold mb-3">Sentence {currentParagraphIndex + 1}:</h3>
               <div className="grid grid-cols-2 gap-3">
-                {paragraph && paragraph.options[currentParagraphIndex].map(option => (
+                {paragraph && paragraph[currentParagraphIndex].options.map(option => (
                   <motion.button
                     key={option}
                     whileHover={{ scale: 1.02 }}
@@ -592,16 +723,16 @@ const WordPredictor: React.FC<WordPredictorProps> = ({ grade }) => {
                   onClick={() => setCurrentParagraphIndex(Math.max(0, currentParagraphIndex - 1))}
                   disabled={currentParagraphIndex === 0}
                 >
-                  Previous Word
+                  Previous Sentence
                 </motion.button>
-                {currentParagraphIndex < (paragraph?.missingWords.length || 0) - 1 ? (
+                {currentParagraphIndex < (paragraph?.length || 0) - 1 ? (
                   <motion.button
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     className="px-4 py-2 bg-purple-600 text-white rounded-full hover:bg-purple-700 transition-colors"
                     onClick={() => setCurrentParagraphIndex(currentParagraphIndex + 1)}
                   >
-                    Next Word
+                    Next Sentence
                   </motion.button>
                 ) : (
                   <motion.button
@@ -621,18 +752,23 @@ const WordPredictor: React.FC<WordPredictorProps> = ({ grade }) => {
             <div className="text-center mb-4">
               <div className="p-4 rounded-lg mb-4 bg-white/5">
                 <p className="text-white mb-2">
-                  You correctly predicted {paragraph?.missingWords.filter((word, index) => word === paragraphAnswers[index]).length || 0}
-                  out of {paragraph?.missingWords.length || 0} words!
+                  You correctly predicted {paragraph?.filter((round, index) => round.missingWord === paragraphAnswers[index]).length || 0}
+                  out of {paragraph?.length || 0} sentences!
                 </p>
-                {paragraph && paragraph.missingWords.map((word, index) => (
+                {paragraph && paragraph.map((round, index) => (
                   <p key={index} className="text-sm">
-                    <span className="text-gray-400">Word {index + 1}: </span>
-                    <span className={paragraphAnswers[index] === word ? 'text-green-400' : 'text-red-400'}>
+                    <span className="text-gray-400">Sentence {index + 1}: </span>
+                    <span className={paragraphAnswers[index] === round.missingWord ? 'text-green-400' : 'text-red-400'}>
                       {paragraphAnswers[index] || '[blank]'}
                     </span>
-                    {paragraphAnswers[index] !== word && (
-                      <span className="text-gray-400"> (correct: <span className="text-green-400">{word}</span>)</span>
+                    {paragraphAnswers[index] !== round.missingWord && (
+                      <span className="text-gray-400"> (correct: <span className="text-green-400">{round.missingWord}</span>)</span>
                     )}
+                    <span className="block text-gray-300 text-xs mt-1">
+                      {paragraphAnswers[index] === round.missingWord
+                        ? round.explanation
+                        : getParagraphFeedback(round, paragraphAnswers[index])}
+                    </span>
                   </p>
                 ))}
               </div>

@@ -6,10 +6,8 @@ import { ProgressProvider, useProgress } from '../../contexts/ProgressContext';
 import { 
   ArrowLeft, 
   User, 
-  Mail, 
   Trophy, 
   Award, 
-  Settings, 
   Save,
   Edit3,
   X

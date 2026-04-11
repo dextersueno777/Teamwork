@@ -1,9 +1,9 @@
 import Groq from 'groq-sdk';
 
-// Initialize Groq client
-const groq = new Groq({
-  apiKey: process.env.GROQ_API_KEY,
-});
+const groqApiKey = process.env.GROQ_API_KEY;
+const groq = groqApiKey
+  ? new Groq({ apiKey: groqApiKey })
+  : null;
 
 interface ChatbotResponse {
   success: boolean;
@@ -19,7 +19,7 @@ interface ChatbotResponse {
 export const processQuestion = async (question: string): Promise<ChatbotResponse> => {
   try {
     // For development purposes, use a mock response if API key is not configured
-    if (!process.env.GROQ_API_KEY) {
+    if (!groq) {
       console.warn('Groq API key not configured, using mock response');
       
       // Simple mock response for basic questions

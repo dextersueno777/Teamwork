@@ -5,7 +5,11 @@ import { Mail, Lock, Eye, EyeOff, User, UserPlus } from 'lucide-react';
 import { toast } from './../ui/toaster';
 import { useNavigate } from 'react-router-dom';
 
-const SignupForm: React.FC = () => {
+interface SignupFormProps {
+  onSwitchToLogin?: () => void;
+}
+
+const SignupForm: React.FC<SignupFormProps> = ({ onSwitchToLogin }) => {
   const { signUp, loading } = useAuth();
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
@@ -171,12 +175,20 @@ const SignupForm: React.FC = () => {
         )}
       </button>
 
+      <p className="text-sm text-amber-300 text-center">
+        Firebase is not configured, so sign up uses local account mode in this workspace.
+      </p>
+
       <div className="text-center">
         <p className="text-sm text-gray-400">
           Already have an account?{' '}
-          <span className="text-purple-400 hover:text-purple-300 cursor-pointer">
+          <button
+            type="button"
+            onClick={onSwitchToLogin}
+            className="text-purple-400 hover:text-purple-300 font-medium"
+          >
             Sign in here
-          </span>
+          </button>
         </p>
       </div>
     </motion.form>

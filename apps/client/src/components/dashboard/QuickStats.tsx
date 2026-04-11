@@ -11,9 +11,10 @@ interface QuickStatsProps {
 const QuickStats: React.FC<QuickStatsProps> = ({ user }) => {
   const { weeklyProgress, getTodayXp, getWeeklyGames, getTopSubject, getTopCognitiveSkill } = useProgress();
   
-  // Calculate next level XP requirement
-  const nextLevelXp = user.level * 100;
-  const xpToNextLevel = nextLevelXp - user.xp;
+  // XP model uses cumulative XP with 100 XP per level.
+  const currentLevelFloorXp = (user.level - 1) * 100;
+  const xpIntoLevel = Math.max(0, user.xp - currentLevelFloorXp);
+  const xpToNextLevel = Math.max(0, 100 - xpIntoLevel);
   
   // Get today's XP
   const todayXp = getTodayXp();
@@ -39,7 +40,7 @@ const QuickStats: React.FC<QuickStatsProps> = ({ user }) => {
       value: user.level,
       icon: Target,
       color: 'from-purple-500 to-pink-500',
-      change: `Next: ${xpToNextLevel} XP`
+      change: `Next level in ${xpToNextLevel} XP`
     },
     {
       title: 'Games Played',

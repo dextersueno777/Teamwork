@@ -1,6 +1,7 @@
 import React, { useState, useEffect, JSX, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useProgress } from '../../../contexts/ProgressContext';
+import { buildUniqueSession } from '../../../utils/gameLimits';
 
 interface EmotionDetectiveProps {
   grade: number;
@@ -11,6 +12,7 @@ interface TextSample {
   emotion: string;
   difficulty: number; // 1-5 scale
   context?: string; // Additional context for higher grades
+  acceptableEmotions?: string[];
 }
 
 // Emotion emojis
@@ -141,19 +143,22 @@ const generateTextSamples = (grade: number): TextSample[] => {
       text: "I'm moving to a new city for my dream job, but I'll miss my friends and family here.",
       emotion: "Mixed", // Could be excited and sad
       difficulty: 4,
-      context: "Life transition"
+      context: "Life transition",
+      acceptableEmotions: ['Excited', 'Sad']
     },
     {
       text: "I finally finished the marathon, but my time wasn't as good as I had hoped for.",
       emotion: "Mixed", // Could be proud and disappointed
       difficulty: 4,
-      context: "Personal achievement"
+      context: "Personal achievement",
+      acceptableEmotions: ['Proud', 'Disappointed']
     },
     {
       text: "My best friend is moving away. I'm organizing a goodbye party to celebrate our friendship.",
       emotion: "Mixed", // Could be sad and grateful
       difficulty: 5,
-      context: "Friendship"
+      context: "Friendship",
+      acceptableEmotions: ['Sad', 'Grateful']
     }
   ];
 
@@ -200,6 +205,54 @@ const getAvailableEmotions = (grade: number): string[] => {
   }
 };
 
+const getEmotionReason = (sample: TextSample): string => {
+  if (sample.emotion === 'Mixed' && sample.acceptableEmotions) {
+    return `This text includes cues for multiple emotions: ${sample.acceptableEmotions.join(' and ')}.`;
+  }
+
+  switch (sample.emotion) {
+    case 'Happy':
+      return 'Positive words and a cheerful situation show happiness.';
+    case 'Sad':
+      return 'Loss, disappointment, or disappointment-style language points to sadness.';
+    case 'Angry':
+      return 'Strong frustration or blame in the text shows anger.';
+    case 'Excited':
+      return 'High-energy language and anticipation show excitement.';
+    case 'Afraid':
+      return 'Worry, uncertainty, or danger cues show fear.';
+    case 'Surprised':
+      return 'Unexpected-event language shows surprise.';
+    case 'Proud':
+      return 'Achievement and self-confidence cues show pride.';
+    case 'Disappointed':
+      return 'Unmet expectations point to disappointment.';
+    case 'Grateful':
+      return 'Thankful tone and appreciation show gratitude.';
+    case 'Jealous':
+      return 'Comparison and envy cues show jealousy.';
+    case 'Hopeful':
+      return 'Future-positive language shows hope.';
+    case 'Anxious':
+      return 'Tension and uncertainty cues show anxiety.';
+    case 'Bored':
+      return 'Low-interest language and a lack of stimulation show boredom.';
+    default:
+      return 'Context and emotional keywords point to this emotion.';
+  }
+};
+
+const getWrongEmotionReason = (sample: TextSample, chosenEmotion: string | null): string => {
+  if (sample.emotion === 'Mixed' && sample.acceptableEmotions) {
+    const expected = sample.acceptableEmotions.join(' and ');
+    return chosenEmotion
+      ? `This text has cues for ${expected}, not ${chosenEmotion}. ${getEmotionReason(sample)}`
+      : `This text has cues for ${expected}. ${getEmotionReason(sample)}`;
+  }
+
+  return `The text shows ${sample.emotion} because ${getEmotionReason(sample).toLowerCase()}`;
+};
+
 const EmotionDetective: React.FC<EmotionDetectiveProps> = ({ grade }) => {
   const [samples, setSamples] = useState<TextSample[]>([]);
   const [currentSampleIndex, setCurrentSampleIndex] = useState(0);
@@ -219,9 +272,7 @@ const EmotionDetective: React.FC<EmotionDetectiveProps> = ({ grade }) => {
   // Initialize samples and emotions based on grade
   useEffect(() => {
     const generatedSamples = generateTextSamples(grade);
-    // Shuffle and take up to 5 samples
-    const shuffled = [...generatedSamples].sort(() => 0.5 - Math.random());
-    setSamples(shuffled.slice(0, 5));
+    setSamples(buildUniqueSession(generatedSamples));
 
     // Set available emotions
     setAvailableEmotions(getAvailableEmotions(grade));
@@ -271,10 +322,9 @@ const EmotionDetective: React.FC<EmotionDetectiveProps> = ({ grade }) => {
     let partiallyCorrect = false;
 
     if (isMultipleSelection && currentSample.emotion === 'Mixed') {
-      // For mixed emotions (grade 10), check if at least one emotion is reasonable
-      // This is simplified - in a real app, you'd have a list of acceptable emotion combinations
+      // Mixed-emotion samples carry their own acceptable answers so shuffling does not break grading.
       if (multipleEmotions.length > 0) {
-        const acceptableEmotions = getAcceptableEmotionsForMixedSample(currentSampleIndex);
+        const acceptableEmotions = currentSample.acceptableEmotions || [];
         const correctCount = multipleEmotions.filter(emotion => acceptableEmotions.includes(emotion)).length;
 
         if (correctCount === multipleEmotions.length && correctCount === 2) {
@@ -329,25 +379,6 @@ const EmotionDetective: React.FC<EmotionDetectiveProps> = ({ grade }) => {
   const handleShowHint = () => {
     setShowHint(true);
     setHintPenalty(5); // Penalty for using hint
-  };
-
-  // Get acceptable emotions for mixed emotion samples
-  const getAcceptableEmotionsForMixedSample = (index: number): string[] => {
-    // This would ideally come from a more sophisticated dataset
-    // Here we're just hardcoding some reasonable combinations
-    const mixedEmotionMap = [
-      ['Excited', 'Sad'], // "I'm moving to a new city for my dream job, but I'll miss my friends and family here."
-      ['Proud', 'Disappointed'], // "I finally finished the marathon, but my time wasn't as good as I had hoped for."
-      ['Sad', 'Grateful'] // "My best friend is moving away. I'm organizing a goodbye party to celebrate our friendship."
-    ];
-
-    // Find which mixed emotion sample this is
-    const mixedSampleIndex = samples.findIndex(s => s.emotion === 'Mixed');
-    if (mixedSampleIndex === -1) return [];
-
-    // Calculate which mixed emotion combination to use
-    const combinationIndex = index % mixedEmotionMap.length;
-    return mixedEmotionMap[combinationIndex];
   };
 
   // Generate hint based on text and emotion
@@ -544,9 +575,9 @@ const EmotionDetective: React.FC<EmotionDetectiveProps> = ({ grade }) => {
         {showFeedback ? (
           <div className="text-center mb-4">
             <div className={`p-4 rounded-lg mb-4 ${isMultipleSelection && currentSample.emotion === 'Mixed'
-                ? multipleEmotions.length === 2 && getAcceptableEmotionsForMixedSample(currentSampleIndex).every(e => multipleEmotions.includes(e))
+                ? multipleEmotions.length === 2 && (currentSample.acceptableEmotions || []).every(e => multipleEmotions.includes(e))
                   ? 'bg-green-500/20'
-                  : multipleEmotions.some(e => getAcceptableEmotionsForMixedSample(currentSampleIndex).includes(e))
+                  : multipleEmotions.some(e => (currentSample.acceptableEmotions || []).includes(e))
                     ? 'bg-yellow-500/20'
                     : 'bg-red-500/20'
                 : selectedEmotion === currentSample.emotion
@@ -556,14 +587,14 @@ const EmotionDetective: React.FC<EmotionDetectiveProps> = ({ grade }) => {
               {isMultipleSelection && currentSample.emotion === 'Mixed' ? (
                 <div>
                   <p className="text-white mb-2">
-                    {multipleEmotions.length === 2 && getAcceptableEmotionsForMixedSample(currentSampleIndex).every(e => multipleEmotions.includes(e))
+                    {multipleEmotions.length === 2 && (currentSample.acceptableEmotions || []).every(e => multipleEmotions.includes(e))
                       ? '✓ Perfect detection!'
-                      : multipleEmotions.some(e => getAcceptableEmotionsForMixedSample(currentSampleIndex).includes(e))
-                        ? '⚠️ Partially correct!'
-                        : '✗ Incorrect detection.'}
+                      : multipleEmotions.some(e => (currentSample.acceptableEmotions || []).includes(e))
+                        ? `⚠️ Partially correct. Correct answer: ${(currentSample.acceptableEmotions || []).join(' and ')}.`
+                        : `✗ Incorrect. Correct answer: ${(currentSample.acceptableEmotions || []).join(' and ')}.`}
                   </p>
                   <p className="text-sm text-gray-300">
-                    This text expresses a mix of {getAcceptableEmotionsForMixedSample(currentSampleIndex).join(' and ')}.
+                    {getWrongEmotionReason(currentSample, multipleEmotions.join(' and '))}
                   </p>
                 </div>
               ) : (
@@ -573,11 +604,13 @@ const EmotionDetective: React.FC<EmotionDetectiveProps> = ({ grade }) => {
                       ? '✓ Correct detection!'
                       : `✗ Incorrect. The emotion is ${currentSample.emotion} ${emotionEmojis[currentSample.emotion]}`}
                   </p>
-                  {grade >= 4 && (
+                  {selectedEmotion === currentSample.emotion ? (
                     <p className="text-sm text-gray-300">
-                      {selectedEmotion === currentSample.emotion
-                        ? 'You correctly identified the emotional tone of the text!'
-                        : 'Look for emotional words and context clues to better identify the sentiment.'}
+                      You correctly identified the emotional tone of the text!
+                    </p>
+                  ) : (
+                    <p className="text-sm text-gray-300">
+                      {getWrongEmotionReason(currentSample, selectedEmotion)} Correct answer: {currentSample.emotion}.
                     </p>
                   )}
                 </div>

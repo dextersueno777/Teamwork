@@ -99,8 +99,8 @@ const AuthPage: React.FC = () => {
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.3 }}
             >
-              {activeTab === 'login' && <LoginForm />}
-              {activeTab === 'signup' && <SignupForm />}
+              {activeTab === 'login' && <LoginForm onSwitchToSignup={() => setActiveTab('signup')} />}
+              {activeTab === 'signup' && <SignupForm onSwitchToLogin={() => setActiveTab('login')} />}
               {activeTab === 'guest' && <GuestLogin />}
             </motion.div>
           </AnimatePresence>

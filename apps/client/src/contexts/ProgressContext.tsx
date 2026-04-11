@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { useAuth, UserProfile } from './AuthContext';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { db } from '../config/firebase';
@@ -82,18 +82,18 @@ export const ProgressProvider: React.FC<ProgressProviderProps> = ({ children, us
   const [isLoading, setIsLoading] = useState(true);
 
   // Helper functions
-  const getStartOfWeek = (date: Date): string => {
+  const getStartOfWeek = useCallback((date: Date): string => {
     const day = date.getDay();
     const diff = date.getDate() - day + (day === 0 ? -6 : 1); // Adjust for Sunday
     const monday = new Date(date.setDate(diff));
     return monday.toISOString().split('T')[0];
-  };
+  }, []);
 
   const getTodayISODate = (): string => {
     return new Date().toISOString().split('T')[0];
   };
 
-  const createEmptyWeeklyProgress = (): WeeklyProgress => {
+  const createEmptyWeeklyProgress = useCallback((): WeeklyProgress => {
     const today = new Date();
     const startOfWeek = getStartOfWeek(today);
     const days: Record<string, DailyProgress> = {};
@@ -125,7 +125,7 @@ export const ProgressProvider: React.FC<ProgressProviderProps> = ({ children, us
         byCognitiveSkill: {}
       }
     };
-  };
+  }, [getStartOfWeek]);
 
   const ensureInsights = (progress: WeeklyProgress): WeeklyProgress => {
     if (progress.insights && progress.insights.bySubject && progress.insights.byCognitiveSkill) {
@@ -217,9 +217,12 @@ export const ProgressProvider: React.FC<ProgressProviderProps> = ({ children, us
         if (currentUser.role === 'guest') {
           // Guest user - load from localStorage
           progress = getGuestProgress();
+        } else if (!db) {
+          // Firebase isn't configured, keep non-guest users in local in-memory progress
+          progress = createEmptyWeeklyProgress();
         } else {
           // Firebase user - load from Firestore
-          const progressDoc = await getDoc(doc(db, 'progress', currentUser.uid));
+          const progressDoc = await getDoc(doc(db!, 'progress', currentUser.uid));
           if (progressDoc.exists()) {
             progress = progressDoc.data() as WeeklyProgress;
           }
@@ -241,7 +244,7 @@ export const ProgressProvider: React.FC<ProgressProviderProps> = ({ children, us
     };
 
     loadProgressData();
-  }, [currentUser]);
+  }, [currentUser, createEmptyWeeklyProgress, getStartOfWeek]);
 
   // Record user activity (XP earned, games played, etc.)
   const recordActivity = async (activity: {
@@ -356,8 +359,9 @@ export const ProgressProvider: React.FC<ProgressProviderProps> = ({ children, us
           level: newLevel,
           badges: updateBadges(currentUser.badges, {
             leveledUp,
+            currentLevel: newLevel,
             streak,
-            gameCompleted: activity.completed || false
+            gameCompleted: didComplete
           })
         };
         
@@ -398,9 +402,12 @@ export const ProgressProvider: React.FC<ProgressProviderProps> = ({ children, us
       if (currentUser.role === 'guest') {
         // Guest user - save to localStorage
         storeGuestProgress(updatedProgress);
+      } else if (db) {
+        // Firebase user - save to Firestore when configured
+        await setDoc(doc(db!, 'progress', currentUser.uid), updatedProgress);
       } else {
-        // Firebase user - save to Firestore
-        await setDoc(doc(db, 'progress', currentUser.uid), updatedProgress);
+        // Keep runtime progress only when Firebase is unavailable
+        console.warn('Skipping Firestore progress save because Firebase is not configured.');
       }
     } catch (error) {
       console.error('Error recording activity:', error);
@@ -410,6 +417,7 @@ export const ProgressProvider: React.FC<ProgressProviderProps> = ({ children, us
   // Helper to update badges based on achievements
   const updateBadges = (currentBadges: string[], achievements: {
     leveledUp: boolean;
+    currentLevel: number;
     streak: number;
     gameCompleted: boolean;
   }): string[] => {
@@ -429,7 +437,7 @@ export const ProgressProvider: React.FC<ProgressProviderProps> = ({ children, us
     }
     
     if (achievements.leveledUp) {
-      const level = currentUser?.level || 1;
+      const level = achievements.currentLevel;
       if (level >= 5 && !newBadges.includes('level_5')) {
         newBadges.push('level_5');
       }

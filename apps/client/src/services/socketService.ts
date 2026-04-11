@@ -5,20 +5,22 @@ import { Socket } from 'socket.io-client';
 import io from 'socket.io-client';
 
 // Default API URL from environment variable or localhost
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5003';
+const SOCKETS_ENABLED = process.env.REACT_APP_ENABLE_SOCKET === 'true';
 
 // Socket instance
 let socket: typeof Socket | null = null;
 
-/**
- * Initialize socket connection
- * @returns Socket instance
- */
-export const initializeSocket = (): typeof Socket => {
+const ensureSocket = (): typeof Socket | null => {
+  if (!SOCKETS_ENABLED) {
+    return null;
+  }
+
   if (!socket) {
     socket = io(API_URL, {
       transports: ['websocket'],
-      autoConnect: true
+      autoConnect: true,
+      reconnection: false
     });
 
     // Set up event listeners
@@ -31,7 +33,9 @@ export const initializeSocket = (): typeof Socket => {
     });
 
     socket.on('connect_error', (error: Error) => {
-      console.error('Socket connection error:', error);
+      console.warn('Socket disabled after connection error:', error.message);
+      socket?.disconnect();
+      socket = null;
     });
   }
 
@@ -39,15 +43,19 @@ export const initializeSocket = (): typeof Socket => {
 };
 
 /**
+ * Initialize socket connection
+ * @returns Socket instance
+ */
+export const initializeSocket = (): typeof Socket => {
+  return ensureSocket() as typeof Socket;
+};
+
+/**
  * Join user's personal room for targeted updates
  * @param userId User ID
  */
 export const joinUserRoom = (userId: string): void => {
-  if (!socket) {
-    socket = initializeSocket();
-  }
-
-  socket.emit('join-user-room', userId);
+  ensureSocket()?.emit('join-user-room', userId);
 };
 
 /**
@@ -56,14 +64,11 @@ export const joinUserRoom = (userId: string): void => {
  * @returns Function to remove the listener
  */
 export const onLeaderboardUpdate = (callback: (data: any) => void): (() => void) => {
-  if (!socket) {
-    socket = initializeSocket();
-  }
-
-  socket.on('leaderboard-refresh', callback);
+  const currentSocket = ensureSocket();
+  currentSocket?.on('leaderboard-refresh', callback);
 
   return () => {
-    socket?.off('leaderboard-refresh', callback);
+    currentSocket?.off('leaderboard-refresh', callback);
   };
 };
 
@@ -73,14 +78,11 @@ export const onLeaderboardUpdate = (callback: (data: any) => void): (() => void)
  * @returns Function to remove the listener
  */
 export const onGameProgressUpdate = (callback: (data: any) => void): (() => void) => {
-  if (!socket) {
-    socket = initializeSocket();
-  }
-
-  socket.on('game-progress-update', callback);
+  const currentSocket = ensureSocket();
+  currentSocket?.on('game-progress-update', callback);
 
   return () => {
-    socket?.off('game-progress-update', callback);
+    currentSocket?.off('game-progress-update', callback);
   };
 };
 
@@ -89,11 +91,7 @@ export const onGameProgressUpdate = (callback: (data: any) => void): (() => void
  * @param data Update data
  */
 export const emitLeaderboardUpdate = (data: any): void => {
-  if (!socket) {
-    socket = initializeSocket();
-  }
-
-  socket.emit('leaderboard-update', data);
+  ensureSocket()?.emit('leaderboard-update', data);
 };
 
 /**
@@ -101,11 +99,7 @@ export const emitLeaderboardUpdate = (data: any): void => {
  * @param data Update data
  */
 export const emitGameProgressUpdate = (data: any): void => {
-  if (!socket) {
-    socket = initializeSocket();
-  }
-
-  socket.emit('game-progress', data);
+  ensureSocket()?.emit('game-progress', data);
 };
 
 /**

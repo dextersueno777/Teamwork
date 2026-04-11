@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useProgress } from '../../../contexts/ProgressContext';
+import { buildUniqueSession } from '../../../utils/gameLimits';
 
 interface NeuralNetworkNavigatorProps {
   grade: number;
@@ -95,8 +96,8 @@ const generateNeuralNetwork = (grade: number): NeuralNode[] => {
     // Connect each node in current layer to each node in next layer
     currentLayerNodes.forEach(currentNode => {
       nextLayerNodes.forEach(nextNode => {
-        // Generate a random weight between -1 and 1
-        const weight = Math.round((Math.random() * 2 - 1) * 10) / 10;
+        // Keep weights positive so valid paths can reliably produce expected outputs.
+        const weight = Math.round((0.2 + Math.random() * 0.8) * 10) / 10;
 
         currentNode.connections.push({
           targetId: nextNode.id,
@@ -233,11 +234,12 @@ const NeuralNetworkNavigator: React.FC<NeuralNetworkNavigatorProps> = ({ grade }
     setNetwork(generatedNetwork);
 
     const generatedChallenges = generateChallenges(grade, generatedNetwork);
-    setChallenges(generatedChallenges);
+    const sessionChallenges = buildUniqueSession(generatedChallenges);
+    setChallenges(sessionChallenges);
 
     // Set initial input values
-    if (generatedChallenges.length > 0) {
-      updateInputValues(generatedChallenges[0].inputValues);
+    if (sessionChallenges.length > 0) {
+      updateInputValues(sessionChallenges[0].inputValues);
     }
   }, [grade]);
 
@@ -620,7 +622,7 @@ const NeuralNetworkNavigator: React.FC<NeuralNetworkNavigatorProps> = ({ grade }
             {grade <= 2 ? (
               "Click the connection buttons to activate or deactivate connections between nodes. Try to make the output match the expected value."
             ) : grade <= 4 ? (
-              "Activate connections to create a path from inputs to outputs. Positive weights (green) increase values, negative weights (red) decrease them."
+              "Activate connections to create a path from inputs to outputs. Stronger green connections increase the output more."
             ) : (
               "Design a neural network by activating specific connections. Consider how multiple layers can work together to solve complex patterns."
             )}
@@ -640,7 +642,7 @@ const NeuralNetworkNavigator: React.FC<NeuralNetworkNavigatorProps> = ({ grade }
 
                   return isCorrect ?
                     '✓ Success! Your neural network produced the correct output.' :
-                    '✗ Not quite. Your network output doesn\'t match the expected values.';
+                    `✗ Incorrect. Correct output is [${currentChallenge.expectedOutput.join(', ')}]. Why: Active paths and weights should combine to reach that output pattern.`;
                 })()}
               </p>
               <div className="flex justify-center gap-4 mt-3">
@@ -712,7 +714,7 @@ const NeuralNetworkNavigator: React.FC<NeuralNetworkNavigatorProps> = ({ grade }
             <p className="text-white text-sm mb-2">Neural Network Concepts:</p>
             <ul className="text-gray-300 text-xs list-disc pl-4">
               <li>Nodes in each layer process information from the previous layer</li>
-              <li>Connections with positive weights increase values, negative weights decrease them</li>
+              <li>Connections with larger weights increase values more strongly</li>
               <li>Multiple layers allow the network to learn complex patterns</li>
               <li>The final output is determined by the combined effect of all active connections</li>
             </ul>

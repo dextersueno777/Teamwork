@@ -5,7 +5,11 @@ import { Mail, Lock, Eye, EyeOff, LogIn } from 'lucide-react';
 import { toast } from './../ui/toaster';
 import { useNavigate } from 'react-router-dom';
 
-const LoginForm: React.FC = () => {
+interface LoginFormProps {
+  onSwitchToSignup?: () => void;
+}
+
+const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToSignup }) => {
   const { signIn, loading } = useAuth();
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
@@ -120,9 +124,13 @@ const LoginForm: React.FC = () => {
       <div className="text-center">
         <p className="text-sm text-gray-400">
           Don't have an account?{' '}
-          <span className="text-purple-400 hover:text-purple-300 cursor-pointer">
+          <button
+            type="button"
+            onClick={onSwitchToSignup}
+            className="text-purple-400 hover:text-purple-300 font-medium"
+          >
             Sign up here
-          </span>
+          </button>
         </p>
       </div>
     </motion.form>

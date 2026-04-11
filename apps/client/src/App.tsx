@@ -81,7 +81,7 @@ function App() {
   // Initialize socket connection when app starts
   useEffect(() => {
     // Initialize socket
-    const socket = initializeSocket();
+    initializeSocket();
     
     // Clean up socket connection when app unmounts
     return () => {

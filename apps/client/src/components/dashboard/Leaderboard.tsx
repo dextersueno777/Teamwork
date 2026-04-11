@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { Trophy, User } from 'lucide-react';
+import { Trophy } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { fetchLeaderboard, LeaderboardEntry } from '../../services/apiService';
 import { onLeaderboardUpdate } from '../../services/socketService';
@@ -8,13 +8,18 @@ import { toElementaryStandard } from '../../utils/gradeUtils';
 
 // Using LeaderboardEntry interface from apiService
 
+const isImageAvatar = (avatar?: string): boolean => {
+  if (!avatar) return false;
+  return avatar.startsWith('http://') || avatar.startsWith('https://') || avatar.startsWith('data:image/');
+};
+
 const Leaderboard: React.FC = () => {
   const { currentUser } = useAuth();
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const getLeaderboard = async () => {
+  const getLeaderboard = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
@@ -33,7 +38,7 @@ const Leaderboard: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [currentUser?.grade, currentUser?.standard]);
 
   useEffect(() => {
     // Initial fetch
@@ -53,7 +58,7 @@ const Leaderboard: React.FC = () => {
     return () => {
       unsubscribe();
     };
-  }, [currentUser]);
+  }, [getLeaderboard]);
   
   // Function to refresh leaderboard manually
   const handleRefresh = () => {
@@ -120,10 +125,10 @@ const Leaderboard: React.FC = () => {
                   </div>
                   
                   <div className="flex-shrink-0 w-10 h-10 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center mx-2">
-                    {entry.avatar ? (
+                    {isImageAvatar(entry.avatar) ? (
                       <img src={entry.avatar} alt="User" className="w-10 h-10 rounded-full" />
                     ) : (
-                      <User className="w-5 h-5 text-white" />
+                      <span className="text-xl text-white leading-none">{entry.avatar || '👤'}</span>
                     )}
                   </div>
                   

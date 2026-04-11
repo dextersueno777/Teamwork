@@ -1,14 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Star, Clock, Target, Lock } from 'lucide-react';
 import MultipleChoiceQuiz from '../games/quiz/MultipleChoiceQuiz';
 import TrueFalseQuiz from '../games/quiz/TrueFalseQuiz';
 import FillInTheBlanksQuiz from '../games/quiz/FillInTheBlanksQuiz';
 import MatchTheFollowing from '../games/quiz/MatchTheFollowing';
-import CrosswordPuzzle from '../games/puzzle/CrosswordPuzzle';
-import SudokuPuzzle from '../games/puzzle/SudokuPuzzle';
-import WordSearchPuzzle from '../games/puzzle/WordSearchPuzzle';
-import JigsawPuzzle from '../games/puzzle/JigsawPuzzle';
+import { CrosswordPuzzle, SudokuPuzzle, WordSearchPuzzle, JigsawPuzzle } from '../games/puzzle';
 // Import AI games
 import PatternDetective from '../games/ai/PatternDetective';
 import FruitClassifier from '../games/ai/FruitClassifier';
@@ -55,10 +52,13 @@ const GameGrid: React.FC = () => {
   const [accessMessage, setAccessMessage] = useState<string | null>(null);
   const { currentUser } = useAuth();
   const selectedStandard = toElementaryStandard(currentUser?.grade ?? currentUser?.standard);
-  const accessUser = {
-    grade: selectedStandard,
-    unlockedGrades: currentUser?.unlockedGrades || []
-  };
+  const accessUser = useMemo(
+    () => ({
+      grade: selectedStandard,
+      unlockedGrades: currentUser?.unlockedGrades || []
+    }),
+    [selectedStandard, currentUser?.unlockedGrades]
+  );
 
   const gameComponentMap: Record<number, React.ReactElement> = {
     1: <MultipleChoiceQuiz grade={selectedStandard} />,
@@ -112,6 +112,13 @@ const GameGrid: React.FC = () => {
       return;
     }
 
+    if (currentUser.role === 'guest') {
+      setAccessMessage(null);
+      localStorage.setItem('gamelearn_active_game_mode', accessMode);
+      setActiveGame(game.title);
+      return;
+    }
+
     try {
       const session = await startGameSession(currentUser.uid, game.id);
 
@@ -142,7 +149,7 @@ const GameGrid: React.FC = () => {
       setActiveGame(null);
       setAccessMessage('Access denied for this grade.');
     }
-  }, [activeGame, games, selectedStandard, currentUser?.unlockedGrades]);
+  }, [activeGame, games, accessUser]);
 
   useEffect(() => {
     if (!activeGame) {

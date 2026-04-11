@@ -19,6 +19,8 @@ const MainDashboard: React.FC = () => {
   const { currentUser, signOut } = useAuth();
   const navigate = useNavigate();
   const selectedStandard = toElementaryStandard(currentUser?.grade ?? currentUser?.standard);
+  const xpIntoCurrentLevel = currentUser ? Math.max(0, currentUser.xp - ((currentUser.level - 1) * 100)) : 0;
+  const levelProgressPercent = currentUser ? Math.min((xpIntoCurrentLevel / 100) * 100, 100) : 0;
 
   const handleSignOut = async () => {
     try {
@@ -113,12 +115,12 @@ const MainDashboard: React.FC = () => {
                 <div>
                   <div className="flex justify-between text-sm text-gray-300 mb-2">
                     <span>Level {currentUser.level}</span>
-                    <span>{currentUser.xp} / {currentUser.level * 100} XP</span>
+                    <span>{xpIntoCurrentLevel} / 100 XP</span>
                   </div>
                   <div className="w-full bg-white/10 rounded-full h-2">
                     <div 
                       className="bg-gradient-to-r from-purple-500 to-pink-500 h-2 rounded-full transition-all duration-300"
-                      style={{ width: `${Math.min((currentUser.xp % 100) / 100 * 100, 100)}%` }}
+                      style={{ width: `${levelProgressPercent}%` }}
                     ></div>
                   </div>
                 </div>
