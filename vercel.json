@@ -1,4 +1,7 @@
 {
-  "buildCommand": "cd apps/client && npm ci --legacy-peer-deps && npm run build",
-  "outputDirectory": "apps/client/build"
+  "buildCommand": "cd ./apps/client && npm install --prefer-offline --no-audit && npm run build",
+  "outputDirectory": "./apps/client/build",
+  "env": {
+    "CI": "true"
+  }
 }
