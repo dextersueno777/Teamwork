@@ -1,6 +1,5 @@
 node_modules
 .git
-.gitignore
 Datasets/
 docs/
 *.md
@@ -10,12 +9,5 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .DS_Store
-.next
-out
-dist
-build
-.env
 apps/server/
-apps/client/.env
-apps/client/build/
-apps/server/build/
+

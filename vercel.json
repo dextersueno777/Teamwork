@@ -1,29 +1,12 @@
 {
-  "buildCommand": "cd apps/client && npm ci --legacy-peer-deps && npm run build",
-  "installCommand": "npm install --legacy-peer-deps && cd apps/client && npm install --legacy-peer-deps",
+  "version": 2,
+  "buildCommand": "cd apps/client && npm install --legacy-peer-deps && npm run build",
   "outputDirectory": "apps/client/build",
   "framework": "create-react-app",
-  "regions": ["iad1"],
-  "env": {
-    "REACT_APP_FIREBASE_AUTH_DOMAIN": "ai-playlab.firebaseapp.com",
-    "REACT_APP_FIREBASE_PROJECT_ID": "ai-playlab",
-    "REACT_APP_FIREBASE_STORAGE_BUCKET": "ai-playlab.appspot.com"
-  },
   "rewrites": [
     {
       "source": "/(.*)",
       "destination": "/index.html"
-    }
-  ],
-  "headers": [
-    {
-      "source": "/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=3600, s-maxage=3600"
-        }
-      ]
     }
   ]
 }
